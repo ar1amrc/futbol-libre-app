@@ -1,0 +1,723 @@
+package com.futbolencasa.tv.ui
+
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.Intent
+import android.content.pm.ApplicationInfo
+import android.graphics.Color
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.view.InputDevice
+import android.view.KeyEvent
+import android.view.MotionEvent
+import android.view.SurfaceView
+import android.view.TextureView
+import android.view.View
+import android.view.ViewGroup
+import android.view.ViewTreeObserver
+import android.view.WindowManager
+import android.webkit.CookieManager
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.Button
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.ProgressBar
+import android.widget.TextView
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import com.futbolencasa.tv.R
+import com.futbolencasa.tv.data.BlocklistLoader
+import com.futbolencasa.tv.data.MirrorRepository
+import com.futbolencasa.tv.domain.AutoFullscreenPolicy
+import com.futbolencasa.tv.domain.AutoFullscreenState
+import com.futbolencasa.tv.domain.CursorController
+import com.futbolencasa.tv.domain.CursorDirection
+import com.futbolencasa.tv.domain.CursorState
+import com.futbolencasa.tv.domain.DesktopUserAgent
+import com.futbolencasa.tv.domain.FullscreenTriggerResult
+import com.futbolencasa.tv.domain.RemoteKeyMapper
+import com.futbolencasa.tv.domain.RequestFilter
+import com.futbolencasa.tv.domain.UrlValidator
+import com.futbolencasa.tv.domain.ViewerKeyState
+import com.futbolencasa.tv.domain.model.RemoteAction
+import com.futbolencasa.tv.domain.model.RemoteKey
+import com.futbolencasa.tv.web.FullscreenScript
+import com.futbolencasa.tv.web.TvWebChromeClient
+import com.futbolencasa.tv.web.TvWebViewClient
+import com.futbolencasa.tv.web.WebError
+
+class MainActivity : Activity() {
+
+    private lateinit var webView: WebView
+    private lateinit var fullscreenContainer: FrameLayout
+    private lateinit var loadingBar: ProgressBar
+    private lateinit var cursorOverlay: CursorOverlayView
+    private lateinit var errorOverlay: LinearLayout
+    private lateinit var errorTitle: TextView
+    private lateinit var errorDetail: TextView
+    private lateinit var retryButton: Button
+    private lateinit var errorNextMirrorButton: Button
+    private lateinit var errorHomeButton: Button
+    private lateinit var quickMenuOverlay: FrameLayout
+    private lateinit var menuReloadButton: Button
+    private lateinit var menuHomeButton: Button
+    private lateinit var menuSettingsButton: Button
+    private lateinit var menuFullscreenNowButton: Button
+    private lateinit var menuAutoFullscreenButton: Button
+    private lateinit var menuCursorButton: Button
+    private lateinit var menuAdBlockButton: Button
+    private lateinit var menuExitButton: Button
+    private lateinit var exitHintBanner: TextView
+
+    private lateinit var mirrorRepository: MirrorRepository
+    private lateinit var requestFilter: RequestFilter
+    private lateinit var tvWebViewClient: TvWebViewClient
+    private lateinit var tvWebChromeClient: TvWebChromeClient
+
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val hideExitHintRunnable = Runnable { exitHintBanner.visibility = View.GONE }
+    private val hideCursorRunnable = Runnable { cursorOverlay.visibility = View.GONE }
+    private val autoFullscreenRunnable = Runnable { evaluateAutoFullscreen() }
+    private val consumedKeyCodes = mutableSetOf<Int>()
+
+    @Volatile
+    private var isAdBlockEnabled: Boolean = true
+    private var autoFullscreenState: AutoFullscreenState = AutoFullscreenState()
+    private var isCursorEnabled: Boolean = false
+    private var cursorState: CursorState = CursorController.center(0, 0)
+    private var activeMirrorUrl: String = UrlValidator.DEFAULT_HOME_URL
+    private var pendingSettingsReturn: Boolean = false
+    private var lastAttemptedUrl: String = UrlValidator.DEFAULT_HOME_URL
+    private var lastRootBackPressMs: Long? = null
+    private var savedScrollX: Int = 0
+    private var savedScrollY: Int = 0
+
+    private val fullscreenPreDrawListener = ViewTreeObserver.OnPreDrawListener {
+        if (tvWebChromeClient.isFullscreenActive) {
+            alignFullscreenSurfaceChild()
+        }
+        true
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        setContentView(R.layout.activity_main)
+        hideSystemBars()
+
+        mirrorRepository = MirrorRepository(this)
+        activeMirrorUrl = mirrorRepository.getActiveMirror().url
+
+        bindViews()
+        configureWebView()
+        bindActions()
+        loadSecureUrl(activeMirrorUrl)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        hideSystemBars()
+        webView.onResume()
+        if (pendingSettingsReturn) {
+            pendingSettingsReturn = false
+            requestFilter.updateAllowedMirrorHosts(mirrorRepository.getAllowedHosts())
+            val latestActive = mirrorRepository.getActiveMirror()
+            val shouldReload = mirrorRepository.consumePendingReload() ||
+                UrlValidator.canonicalKey(latestActive.url) != UrlValidator.canonicalKey(activeMirrorUrl)
+            activeMirrorUrl = latestActive.url
+            if (shouldReload) {
+                loadSecureUrl(activeMirrorUrl)
+            }
+        }
+    }
+
+    override fun onPause() {
+        webView.onPause()
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        mainHandler.removeCallbacks(hideExitHintRunnable)
+        mainHandler.removeCallbacks(hideCursorRunnable)
+        cancelPendingAutoFullscreen()
+        webView.setOnHierarchyChangeListener(null)
+        if (webView.viewTreeObserver.isAlive) {
+            webView.viewTreeObserver.removeOnPreDrawListener(fullscreenPreDrawListener)
+        }
+        tvWebChromeClient.exitFullscreen()
+        (webView.parent as? ViewGroup)?.removeView(webView)
+        webView.stopLoading()
+        webView.webChromeClient = null
+        webView.webViewClient = WebViewClient()
+        webView.destroy()
+        super.onDestroy()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) {
+            hideSystemBars()
+        }
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN) {
+            val remoteKey = KeyEventAdapter.fromKeyCode(event.keyCode)
+            val isDirectionalKey = remoteKey == RemoteKey.UP ||
+                remoteKey == RemoteKey.DOWN ||
+                remoteKey == RemoteKey.LEFT ||
+                remoteKey == RemoteKey.RIGHT
+
+            if (event.repeatCount > 0 && !(isDirectionalKey && isCursorEnabled)) {
+                if (event.keyCode in consumedKeyCodes) {
+                    return true
+                }
+                return super.dispatchKeyEvent(event)
+            }
+
+            val state = ViewerKeyState(
+                isMenuOpen = quickMenuOverlay.visibility == View.VISIBLE,
+                isErrorVisible = errorOverlay.visibility == View.VISIBLE,
+                canGoBack = webView.canGoBack(),
+                lastRootBackPressMs = lastRootBackPressMs,
+                isFullscreenVideo = tvWebChromeClient.isFullscreenActive,
+                isCursorEnabled = isCursorEnabled
+            )
+            val result = RemoteKeyMapper.map(
+                key = remoteKey,
+                state = state,
+                nowMs = SystemClock.elapsedRealtime(),
+                repeatCount = event.repeatCount
+            )
+            lastRootBackPressMs = result.nextLastRootBackPressMs
+
+            if (result.action != RemoteAction.PassThrough) {
+                consumedKeyCodes.add(event.keyCode)
+                executeAction(result.action)
+                return true
+            }
+        } else if (event.action == KeyEvent.ACTION_UP) {
+            if (consumedKeyCodes.remove(event.keyCode)) {
+                return true
+            }
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    private fun bindViews() {
+        webView = findViewById(R.id.webView)
+        fullscreenContainer = findViewById(R.id.fullscreenContainer)
+        loadingBar = findViewById(R.id.loadingBar)
+        cursorOverlay = findViewById(R.id.cursorOverlay)
+        errorOverlay = findViewById(R.id.errorOverlay)
+        errorTitle = findViewById(R.id.errorTitle)
+        errorDetail = findViewById(R.id.errorDetail)
+        retryButton = findViewById(R.id.retryButton)
+        errorNextMirrorButton = findViewById(R.id.errorNextMirrorButton)
+        errorHomeButton = findViewById(R.id.errorHomeButton)
+        quickMenuOverlay = findViewById(R.id.quickMenuOverlay)
+        menuReloadButton = findViewById(R.id.menuReloadButton)
+        menuHomeButton = findViewById(R.id.menuHomeButton)
+        menuSettingsButton = findViewById(R.id.menuSettingsButton)
+        menuFullscreenNowButton = findViewById(R.id.menuFullscreenNowButton)
+        menuAutoFullscreenButton = findViewById(R.id.menuAutoFullscreenButton)
+        menuCursorButton = findViewById(R.id.menuCursorButton)
+        menuAdBlockButton = findViewById(R.id.menuAdBlockButton)
+        menuExitButton = findViewById(R.id.menuExitButton)
+        exitHintBanner = findViewById(R.id.exitHintBanner)
+
+        cursorOverlay.onSizeChangedCallback = { width, height ->
+            cursorState = CursorController.resize(cursorState, width, height)
+            cursorOverlay.setCursorPosition(cursorState.x, cursorState.y)
+        }
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun configureWebView() {
+        webView.setBackgroundColor(Color.TRANSPARENT)
+
+        val settings = webView.settings
+        settings.javaScriptEnabled = true
+        settings.domStorageEnabled = true
+        settings.mediaPlaybackRequiresUserGesture = false
+        settings.allowFileAccess = false
+        settings.allowContentAccess = false
+        settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+        settings.useWideViewPort = true
+        settings.loadWithOverviewMode = true
+        settings.setSupportMultipleWindows(true)
+        settings.javaScriptCanOpenWindowsAutomatically = false
+        settings.userAgentString = DesktopUserAgent.toDesktop(settings.userAgentString)
+
+        val cookieManager = CookieManager.getInstance()
+        cookieManager.setAcceptCookie(true)
+        cookieManager.setAcceptThirdPartyCookies(webView, true)
+
+        if ((applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+            WebView.setWebContentsDebuggingEnabled(true)
+        }
+
+        requestFilter = RequestFilter(
+            blocklist = BlocklistLoader.load(this),
+            allowedMirrorHosts = mirrorRepository.getAllowedHosts()
+        )
+        tvWebViewClient = TvWebViewClient(
+            requestFilter = requestFilter,
+            isAdBlockEnabled = { isAdBlockEnabled },
+            onLoadingChanged = { isLoading ->
+                if (isLoading) {
+                    resetAutoFullscreenForNewPage()
+                }
+                loadingBar.visibility = if (isLoading) View.VISIBLE else View.GONE
+            },
+            onMainFrameLoaded = {
+                hideErrorOverlay()
+            },
+            onMainFrameError = { error ->
+                showErrorOverlay(error)
+            }
+        )
+        tvWebChromeClient = TvWebChromeClient(
+            onProgressChanged = { progress ->
+                loadingBar.progress = progress
+            },
+            onShowFullscreen = ::enterFullscreenVideo,
+            onHideFullscreen = ::exitFullscreenVideo
+        )
+        webView.webViewClient = tvWebViewClient
+        webView.webChromeClient = tvWebChromeClient
+        webView.setDownloadListener { _, _, _, _, _ -> }
+        webView.setOnScrollChangeListener { _, scrollX, scrollY, _, _ ->
+            if (tvWebChromeClient.isFullscreenActive && (scrollX != 0 || scrollY != 0)) {
+                webView.scrollTo(0, 0)
+            }
+        }
+        webView.setOnHierarchyChangeListener(object : ViewGroup.OnHierarchyChangeListener {
+            override fun onChildViewAdded(parent: View?, child: View?) {
+                if (child is SurfaceView || child is TextureView) {
+                    scheduleAutoFullscreenCheck()
+                }
+            }
+
+            override fun onChildViewRemoved(parent: View?, child: View?) {
+                if (child is SurfaceView || child is TextureView) {
+                    cancelPendingAutoFullscreen()
+                }
+            }
+        })
+    }
+
+    private fun bindActions() {
+        updateAutoFullscreenButtonLabel()
+        updateCursorButtonLabel()
+        updateAdBlockButtonLabel()
+        retryButton.setOnClickListener {
+            reloadCurrentPage()
+        }
+        errorNextMirrorButton.setOnClickListener {
+            val nextMirror = mirrorRepository.selectNextMirror(activeMirrorUrl)
+            activeMirrorUrl = nextMirror.url
+            showTemporaryHint(getString(R.string.mirror_switched_hint, nextMirror.label))
+            loadSecureUrl(activeMirrorUrl)
+        }
+        errorHomeButton.setOnClickListener {
+            activeMirrorUrl = mirrorRepository.getActiveMirror().url
+            loadSecureUrl(activeMirrorUrl)
+        }
+        menuReloadButton.setOnClickListener {
+            closeQuickMenu()
+            reloadCurrentPage()
+        }
+        menuHomeButton.setOnClickListener {
+            closeQuickMenu()
+            activeMirrorUrl = mirrorRepository.getActiveMirror().url
+            loadSecureUrl(activeMirrorUrl)
+        }
+        menuSettingsButton.setOnClickListener {
+            closeQuickMenu()
+            pendingSettingsReturn = true
+            startActivity(Intent(this, SettingsActivity::class.java))
+        }
+        menuFullscreenNowButton.setOnClickListener {
+            closeQuickMenu()
+            triggerFullscreenRequest(showNotFoundHint = true)
+        }
+        menuAutoFullscreenButton.setOnClickListener {
+            autoFullscreenState = AutoFullscreenPolicy.onToggleEnabled(autoFullscreenState)
+            updateAutoFullscreenButtonLabel()
+            closeQuickMenu()
+        }
+        menuCursorButton.setOnClickListener {
+            toggleCursorMode(showHint = false)
+            closeQuickMenu()
+        }
+        menuAdBlockButton.setOnClickListener {
+            isAdBlockEnabled = !isAdBlockEnabled
+            updateAdBlockButtonLabel()
+            closeQuickMenu()
+            reloadCurrentPage()
+        }
+        menuExitButton.setOnClickListener {
+            hideExitHint()
+            finish()
+        }
+    }
+
+    private fun executeAction(action: RemoteAction) {
+        when (action) {
+            RemoteAction.NavigateBack -> {
+                hideErrorOverlay()
+                if (webView.canGoBack()) {
+                    webView.goBack()
+                }
+            }
+            RemoteAction.ExitFullscreen -> tvWebChromeClient.exitFullscreen()
+            RemoteAction.WarnExit -> showTemporaryHint(R.string.exit_back_hint)
+            RemoteAction.ExitApp -> {
+                hideExitHint()
+                finish()
+            }
+            RemoteAction.OpenMenu -> openQuickMenu()
+            RemoteAction.CloseMenu -> closeQuickMenu()
+            RemoteAction.Reload -> reloadCurrentPage()
+            RemoteAction.ToggleCursor -> toggleCursorMode(showHint = true)
+            is RemoteAction.MoveCursor -> moveCursor(action.direction, action.repeatCount)
+            RemoteAction.ClickCursor -> clickAtCursor()
+            RemoteAction.PassThrough -> Unit
+        }
+    }
+
+    private fun enterFullscreenVideo(view: View) {
+        hideCursorVisually()
+        savedScrollX = webView.scrollX
+        savedScrollY = webView.scrollY
+        webView.scrollTo(0, 0)
+
+        if (webView.viewTreeObserver.isAlive) {
+            webView.viewTreeObserver.removeOnPreDrawListener(fullscreenPreDrawListener)
+            webView.viewTreeObserver.addOnPreDrawListener(fullscreenPreDrawListener)
+        }
+
+        fullscreenContainer.removeAllViews()
+        fullscreenContainer.addView(
+            view,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
+        fullscreenContainer.visibility = View.VISIBLE
+        webView.visibility = View.INVISIBLE
+        updateWebViewFocusability()
+        hideSystemBars()
+        alignFullscreenSurfaceChild()
+        webView.post { alignFullscreenSurfaceChild() }
+    }
+
+    private fun exitFullscreenVideo() {
+        cancelPendingAutoFullscreen()
+        autoFullscreenState = AutoFullscreenPolicy.onManualFullscreenExit(autoFullscreenState)
+        if (webView.viewTreeObserver.isAlive) {
+            webView.viewTreeObserver.removeOnPreDrawListener(fullscreenPreDrawListener)
+        }
+        fullscreenContainer.removeAllViews()
+        fullscreenContainer.visibility = View.GONE
+        if (errorOverlay.visibility != View.VISIBLE) {
+            webView.visibility = View.VISIBLE
+        }
+        updateWebViewFocusability()
+        hideSystemBars()
+        webView.post {
+            if (!tvWebChromeClient.isFullscreenActive) {
+                webView.scrollTo(savedScrollX, savedScrollY)
+            }
+        }
+    }
+
+    private fun alignFullscreenSurfaceChild() {
+        if (!tvWebChromeClient.isFullscreenActive) {
+            return
+        }
+        if (webView.scrollX != 0 || webView.scrollY != 0) {
+            webView.scrollTo(0, 0)
+        }
+        for (i in 0 until webView.childCount) {
+            val child = webView.getChildAt(i)
+            if (child is SurfaceView) {
+                if (child.translationX != 0f) child.translationX = 0f
+                if (child.translationY != 0f) child.translationY = 0f
+                if (child.left != 0) child.offsetLeftAndRight(-child.left)
+                if (child.top != 0) child.offsetTopAndBottom(-child.top)
+            }
+        }
+    }
+
+    private fun loadSecureUrl(url: String) {
+        if (!UrlValidator.isAllowedHttpsUrl(url)) {
+            showErrorOverlay(WebError.InvalidUrl)
+            return
+        }
+        lastAttemptedUrl = url
+        resetAutoFullscreenForNewPage()
+        hideErrorOverlay()
+        tvWebViewClient.prepareLoad(url)
+        webView.loadUrl(url)
+    }
+
+    private fun reloadCurrentPage() {
+        if (errorOverlay.visibility == View.VISIBLE || webView.url.isNullOrBlank()) {
+            loadSecureUrl(lastAttemptedUrl)
+        } else {
+            resetAutoFullscreenForNewPage()
+            hideErrorOverlay()
+            webView.reload()
+        }
+    }
+
+    private fun openQuickMenu() {
+        hideExitHint()
+        hideCursorVisually()
+        cancelPendingAutoFullscreen()
+        updateAutoFullscreenButtonLabel()
+        updateCursorButtonLabel()
+        updateAdBlockButtonLabel()
+        quickMenuOverlay.visibility = View.VISIBLE
+        updateWebViewFocusability()
+        menuReloadButton.post { menuReloadButton.requestFocus() }
+    }
+
+    private fun updateAutoFullscreenButtonLabel() {
+        menuAutoFullscreenButton.setText(
+            if (autoFullscreenState.isEnabled) {
+                R.string.menu_auto_fullscreen_on
+            } else {
+                R.string.menu_auto_fullscreen_off
+            }
+        )
+    }
+
+    private fun updateCursorButtonLabel() {
+        menuCursorButton.setText(
+            if (isCursorEnabled) R.string.menu_cursor_on else R.string.menu_cursor_off
+        )
+    }
+
+    private fun updateAdBlockButtonLabel() {
+        menuAdBlockButton.setText(
+            if (isAdBlockEnabled) R.string.menu_adblock_on else R.string.menu_adblock_off
+        )
+    }
+
+    private fun closeQuickMenu() {
+        quickMenuOverlay.visibility = View.GONE
+        updateWebViewFocusability()
+        hideSystemBars()
+        if (errorOverlay.visibility == View.VISIBLE) {
+            retryButton.post { retryButton.requestFocus() }
+        } else {
+            webView.requestFocus()
+        }
+    }
+
+    private fun showErrorOverlay(error: WebError) {
+        hideCursorVisually()
+        cancelPendingAutoFullscreen()
+        when (error) {
+            is WebError.Network -> {
+                errorTitle.setText(R.string.error_title_network)
+                errorDetail.setText(R.string.error_detail_network)
+            }
+            is WebError.Http -> {
+                errorTitle.setText(R.string.error_title_http)
+                errorDetail.text = getString(R.string.error_detail_http, error.statusCode)
+            }
+            WebError.Ssl -> {
+                errorTitle.setText(R.string.error_title_ssl)
+                errorDetail.setText(R.string.error_detail_ssl)
+            }
+            WebError.InvalidUrl -> {
+                errorTitle.setText(R.string.error_title_invalid_url)
+                errorDetail.setText(R.string.error_detail_invalid_url)
+            }
+        }
+        loadingBar.visibility = View.GONE
+        webView.visibility = View.INVISIBLE
+        errorOverlay.visibility = View.VISIBLE
+        updateWebViewFocusability()
+        retryButton.post { retryButton.requestFocus() }
+    }
+
+    private fun hideErrorOverlay() {
+        errorOverlay.visibility = View.GONE
+        if (!tvWebChromeClient.isFullscreenActive) {
+            webView.visibility = View.VISIBLE
+        }
+        updateWebViewFocusability()
+    }
+
+    private fun updateWebViewFocusability() {
+        val blocked = quickMenuOverlay.visibility == View.VISIBLE ||
+            errorOverlay.visibility == View.VISIBLE ||
+            fullscreenContainer.visibility == View.VISIBLE
+        if (blocked) {
+            webView.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+            webView.isFocusable = false
+        } else {
+            webView.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+            webView.isFocusable = true
+        }
+    }
+
+    private fun toggleCursorMode(showHint: Boolean) {
+        isCursorEnabled = !isCursorEnabled
+        updateCursorButtonLabel()
+        if (isCursorEnabled) {
+            val width = if (cursorOverlay.width > 0) cursorOverlay.width else webView.width
+            val height = if (cursorOverlay.height > 0) cursorOverlay.height else webView.height
+            cursorState = CursorController.center(width, height)
+            cursorOverlay.setCursorPosition(cursorState.x, cursorState.y)
+            if (tvWebChromeClient.isFullscreenActive) {
+                hideCursorVisually()
+            } else {
+                showCursorWithAutoHide()
+            }
+        } else {
+            hideCursorVisually()
+        }
+        if (showHint) {
+            showTemporaryHint(
+                if (isCursorEnabled) R.string.cursor_enabled_hint else R.string.cursor_disabled_hint
+            )
+        }
+    }
+
+    private fun moveCursor(direction: CursorDirection, repeatCount: Int) {
+        if (cursorState.width <= 0 || cursorState.height <= 0) {
+            val width = if (cursorOverlay.width > 0) cursorOverlay.width else webView.width
+            val height = if (cursorOverlay.height > 0) cursorOverlay.height else webView.height
+            cursorState = CursorController.center(width, height)
+        }
+        val result = CursorController.move(cursorState, direction, repeatCount)
+        cursorState = result.state
+        cursorOverlay.setCursorPosition(cursorState.x, cursorState.y)
+        showCursorWithAutoHide()
+        if (result.scrollYDelta != 0 && !tvWebChromeClient.isFullscreenActive) {
+            webView.scrollBy(0, result.scrollYDelta)
+        }
+    }
+
+    private fun scheduleAutoFullscreenCheck() {
+        mainHandler.removeCallbacks(autoFullscreenRunnable)
+        mainHandler.postDelayed(autoFullscreenRunnable, AutoFullscreenPolicy.TRIGGER_DELAY_MS)
+    }
+
+    private fun cancelPendingAutoFullscreen() {
+        mainHandler.removeCallbacks(autoFullscreenRunnable)
+    }
+
+    private fun resetAutoFullscreenForNewPage() {
+        cancelPendingAutoFullscreen()
+        autoFullscreenState = AutoFullscreenPolicy.onPageReset(autoFullscreenState)
+    }
+
+    private fun evaluateAutoFullscreen() {
+        val decision = AutoFullscreenPolicy.onPlaybackDetected(
+            state = autoFullscreenState,
+            isFullscreenActive = tvWebChromeClient.isFullscreenActive,
+            isMenuOpen = quickMenuOverlay.visibility == View.VISIBLE,
+            isErrorVisible = errorOverlay.visibility == View.VISIBLE
+        )
+        autoFullscreenState = decision.nextState
+        if (decision.shouldTrigger) {
+            triggerFullscreenRequest(showNotFoundHint = false)
+        }
+    }
+
+    private fun triggerFullscreenRequest(showNotFoundHint: Boolean) {
+        if (tvWebChromeClient.isFullscreenActive) {
+            return
+        }
+        webView.evaluateJavascript(FullscreenScript.REQUEST_FULLSCREEN_JS) { raw ->
+            when (FullscreenTriggerResult.fromJsResult(raw)) {
+                FullscreenTriggerResult.ARMED -> performSyntheticClickOnView(webView, 2f, 2f)
+                FullscreenTriggerResult.NOT_FOUND -> {
+                    if (showNotFoundHint) {
+                        showTemporaryHint(R.string.fullscreen_video_not_found)
+                    }
+                }
+                FullscreenTriggerResult.ALREADY_FULLSCREEN -> Unit
+            }
+        }
+    }
+
+    private fun clickAtCursor() {
+        if (cursorState.width <= 0 || cursorState.height <= 0) {
+            val width = if (cursorOverlay.width > 0) cursorOverlay.width else webView.width
+            val height = if (cursorOverlay.height > 0) cursorOverlay.height else webView.height
+            cursorState = CursorController.center(width, height)
+        }
+        cursorOverlay.setCursorPosition(cursorState.x, cursorState.y)
+        showCursorWithAutoHide()
+        cursorOverlay.showClickFeedback()
+        val targetView: View = if (tvWebChromeClient.isFullscreenActive) {
+            fullscreenContainer
+        } else {
+            webView
+        }
+        performSyntheticClickOnView(targetView, cursorState.x, cursorState.y)
+    }
+
+    private fun performSyntheticClickOnView(targetView: View, x: Float, y: Float) {
+        val downTime = SystemClock.uptimeMillis()
+        val downEvent = MotionEvent.obtain(downTime, downTime, MotionEvent.ACTION_DOWN, x, y, 0).apply {
+            source = InputDevice.SOURCE_TOUCHSCREEN
+        }
+        val upEvent = MotionEvent.obtain(downTime, downTime + 40L, MotionEvent.ACTION_UP, x, y, 0).apply {
+            source = InputDevice.SOURCE_TOUCHSCREEN
+        }
+        targetView.dispatchTouchEvent(downEvent)
+        targetView.dispatchTouchEvent(upEvent)
+        downEvent.recycle()
+        upEvent.recycle()
+    }
+
+    private fun showCursorWithAutoHide() {
+        mainHandler.removeCallbacks(hideCursorRunnable)
+        cursorOverlay.visibility = View.VISIBLE
+        mainHandler.postDelayed(hideCursorRunnable, CursorController.INACTIVITY_HIDE_MS)
+    }
+
+    private fun hideCursorVisually() {
+        mainHandler.removeCallbacks(hideCursorRunnable)
+        cursorOverlay.visibility = View.GONE
+    }
+
+    private fun showTemporaryHint(messageResId: Int) {
+        showTemporaryHint(getString(messageResId))
+    }
+
+    private fun showTemporaryHint(message: String) {
+        mainHandler.removeCallbacks(hideExitHintRunnable)
+        exitHintBanner.text = message
+        exitHintBanner.visibility = View.VISIBLE
+        mainHandler.postDelayed(hideExitHintRunnable, RemoteKeyMapper.DEFAULT_EXIT_WINDOW_MS)
+    }
+
+    private fun hideExitHint() {
+        mainHandler.removeCallbacks(hideExitHintRunnable)
+        exitHintBanner.visibility = View.GONE
+    }
+
+    private fun hideSystemBars() {
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        val controller = WindowInsetsControllerCompat(window, window.decorView)
+        controller.hide(WindowInsetsCompat.Type.systemBars())
+        controller.systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+    }
+}

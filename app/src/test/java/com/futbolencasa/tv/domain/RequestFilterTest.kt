@@ -1,0 +1,153 @@
+package com.futbolencasa.tv.domain
+
+import com.futbolencasa.tv.domain.model.FilterDecision
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class RequestFilterTest {
+
+    private val blocklist = AdBlocklist.fromLines(
+        listOf("doubleclick.net", "popads.net", "adsterra.com")
+    )
+    private val filter = RequestFilter(blocklist)
+
+    @Test
+    fun decideResourceBlocksListedDomainsAndAllowsUnlistedOrBlobData() {
+        assertEquals(
+            FilterDecision.BLOCK,
+            filter.decideResource("https://doubleclick.net/ad.js", isAdBlockEnabled = true)
+        )
+        assertEquals(
+            FilterDecision.BLOCK,
+            filter.decideResource("https://sub.popads.net/pop.js", isAdBlockEnabled = true)
+        )
+        assertEquals(
+            FilterDecision.ALLOW,
+            filter.decideResource("https://stream.player.example/master.m3u8", isAdBlockEnabled = true)
+        )
+        assertEquals(
+            FilterDecision.ALLOW,
+            filter.decideResource("blob:https://futbol-libre.app/abc-123", isAdBlockEnabled = true)
+        )
+        assertEquals(
+            FilterDecision.ALLOW,
+            filter.decideResource("data:image/png;base64,AAA", isAdBlockEnabled = true)
+        )
+    }
+
+    @Test
+    fun decideResourceAllowsEverythingWhenAdBlockPaused() {
+        assertEquals(
+            FilterDecision.ALLOW,
+            filter.decideResource("https://sub.doubleclick.net/ad.js", isAdBlockEnabled = false)
+        )
+        assertEquals(
+            FilterDecision.ALLOW,
+            filter.decideResource("https://popads.net/pop.js", isAdBlockEnabled = false)
+        )
+    }
+
+    @Test
+    fun decideNavigationAlwaysBlocksNonHttpsSchemesEvenWhenPaused() {
+        val insecure = listOf(
+            "http://futbol-libre.app/futbollibre",
+            "intent://scan/#Intent;scheme=zxing;end",
+            "market://details?id=com.spam",
+            "file:///android_asset/test.html",
+            "javascript:alert(1)",
+            "not a valid url"
+        )
+
+        insecure.forEach { url ->
+            assertEquals(FilterDecision.BLOCK, filter.decideNavigation(url, isForMainFrame = true, isAdBlockEnabled = true))
+            assertEquals(FilterDecision.BLOCK, filter.decideNavigation(url, isForMainFrame = true, isAdBlockEnabled = false))
+            assertEquals(FilterDecision.BLOCK, filter.decideNavigation(url, isForMainFrame = false, isAdBlockEnabled = true))
+            assertEquals(FilterDecision.BLOCK, filter.decideNavigation(url, isForMainFrame = false, isAdBlockEnabled = false))
+        }
+    }
+
+    @Test
+    fun decideNavigationMainFrameEnforcesMirrorAllowlistWhenActive() {
+        assertEquals(
+            FilterDecision.ALLOW,
+            filter.decideNavigation("https://futbol-libre.app/futbollibre", isForMainFrame = true, isAdBlockEnabled = true)
+        )
+        assertEquals(
+            FilterDecision.ALLOW,
+            filter.decideNavigation("https://www.futbol-libre.app/x", isForMainFrame = true, isAdBlockEnabled = true)
+        )
+        assertEquals(
+            FilterDecision.ALLOW,
+            filter.decideNavigation("https://futbolvivo.tv/", isForMainFrame = true, isAdBlockEnabled = true)
+        )
+        assertEquals(
+            FilterDecision.ALLOW,
+            filter.decideNavigation("https://futbol-libre.cam/canal", isForMainFrame = true, isAdBlockEnabled = true)
+        )
+
+        assertEquals(
+            FilterDecision.BLOCK,
+            filter.decideNavigation("https://evilfutbol-libre.app/", isForMainFrame = true, isAdBlockEnabled = true)
+        )
+        assertEquals(
+            FilterDecision.BLOCK,
+            filter.decideNavigation("https://futbol-libre.app.evil.com/", isForMainFrame = true, isAdBlockEnabled = true)
+        )
+        assertEquals(
+            FilterDecision.BLOCK,
+            filter.decideNavigation("https://betting-spam.com/", isForMainFrame = true, isAdBlockEnabled = true)
+        )
+        assertEquals(
+            FilterDecision.BLOCK,
+            filter.decideNavigation("https://doubleclick.net/", isForMainFrame = true, isAdBlockEnabled = true)
+        )
+    }
+
+    @Test
+    fun decideNavigationMainFrameAllowsExternalHttpsWhenPausedAndIframesUnlessBlocked() {
+        assertEquals(
+            FilterDecision.ALLOW,
+            filter.decideNavigation("https://external-player.example/watch", isForMainFrame = true, isAdBlockEnabled = false)
+        )
+        assertEquals(
+            FilterDecision.ALLOW,
+            filter.decideNavigation("https://player.streamcdn.net/embed/1", isForMainFrame = false, isAdBlockEnabled = true)
+        )
+        assertEquals(
+            FilterDecision.BLOCK,
+            filter.decideNavigation("https://ads.doubleclick.net/frame", isForMainFrame = false, isAdBlockEnabled = true)
+        )
+    }
+
+    @Test
+    fun updateAllowedMirrorHostsDynamicallyAllowsAndRevokesCustomMirrors() {
+        val dynamicFilter = RequestFilter(blocklist)
+        val customUrl = "https://nuevo-espejo.example/agenda"
+        val customSubUrl = "https://tv.nuevo-espejo.example/canal"
+
+        assertEquals(
+            FilterDecision.BLOCK,
+            dynamicFilter.decideNavigation(customUrl, isForMainFrame = true, isAdBlockEnabled = true)
+        )
+
+        dynamicFilter.updateAllowedMirrorHosts(
+            RequestFilter.DEFAULT_ALLOWED_MIRROR_HOSTS + "nuevo-espejo.example"
+        )
+
+        assertEquals(
+            FilterDecision.ALLOW,
+            dynamicFilter.decideNavigation(customUrl, isForMainFrame = true, isAdBlockEnabled = true)
+        )
+        assertEquals(
+            FilterDecision.ALLOW,
+            dynamicFilter.decideNavigation(customSubUrl, isForMainFrame = true, isAdBlockEnabled = true)
+        )
+
+        dynamicFilter.updateAllowedMirrorHosts(RequestFilter.DEFAULT_ALLOWED_MIRROR_HOSTS)
+
+        assertEquals(
+            FilterDecision.BLOCK,
+            dynamicFilter.decideNavigation(customUrl, isForMainFrame = true, isAdBlockEnabled = true)
+        )
+    }
+}

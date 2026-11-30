@@ -1,0 +1,313 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <WebView
+        android:id="@+id/webView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:focusable="true" />
+
+    <FrameLayout
+        android:id="@+id/fullscreenContainer"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone" />
+
+    <ProgressBar
+        android:id="@+id/loadingBar"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="6dp"
+        android:layout_gravity="top"
+        android:max="100"
+        android:progressBackgroundTint="@color/progress_track"
+        android:progressTint="@color/surface_button_focused"
+        android:visibility="gone" />
+
+    <com.futbolencasa.tv.ui.CursorOverlayView
+        android:id="@+id/cursorOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/errorOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/background"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="48dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/errorTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:textColor="@color/text_primary"
+            android:textSize="36sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/errorDetail"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:gravity="center"
+            android:textColor="@color/text_secondary"
+            android:textSize="24sp" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="32dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/retryButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/tv_button_bg"
+                android:minWidth="190dp"
+                android:minHeight="60dp"
+                android:nextFocusDown="@+id/retryButton"
+                android:nextFocusLeft="@+id/retryButton"
+                android:nextFocusRight="@+id/errorNextMirrorButton"
+                android:nextFocusUp="@+id/retryButton"
+                android:paddingHorizontal="20dp"
+                android:text="@string/action_retry"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                android:textSize="22sp" />
+
+            <Button
+                android:id="@+id/errorNextMirrorButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="20dp"
+                android:background="@drawable/tv_button_bg"
+                android:minWidth="260dp"
+                android:minHeight="60dp"
+                android:nextFocusDown="@+id/errorNextMirrorButton"
+                android:nextFocusLeft="@+id/retryButton"
+                android:nextFocusRight="@+id/errorHomeButton"
+                android:nextFocusUp="@+id/errorNextMirrorButton"
+                android:paddingHorizontal="20dp"
+                android:text="@string/action_next_mirror"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                android:textSize="22sp" />
+
+            <Button
+                android:id="@+id/errorHomeButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="20dp"
+                android:background="@drawable/tv_button_bg"
+                android:minWidth="190dp"
+                android:minHeight="60dp"
+                android:nextFocusDown="@+id/errorHomeButton"
+                android:nextFocusLeft="@+id/errorNextMirrorButton"
+                android:nextFocusRight="@+id/errorHomeButton"
+                android:nextFocusUp="@+id/errorHomeButton"
+                android:paddingHorizontal="20dp"
+                android:text="@string/menu_home"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                android:textSize="22sp" />
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+    <FrameLayout
+        android:id="@+id/quickMenuOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/scrim_dark"
+        android:clickable="true"
+        android:focusable="false"
+        android:visibility="gone">
+
+        <ScrollView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:fadeScrollbars="false">
+
+            <LinearLayout
+                android:layout_width="580dp"
+                android:layout_height="wrap_content"
+                android:background="@drawable/tv_panel_bg"
+                android:orientation="vertical"
+                android:padding="20dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="12dp"
+                    android:gravity="center"
+                    android:text="@string/menu_title"
+                    android:textColor="@color/text_primary"
+                    android:textSize="24sp"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/menuReloadButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/tv_button_bg"
+                    android:minHeight="46dp"
+                    android:nextFocusDown="@+id/menuHomeButton"
+                    android:nextFocusLeft="@+id/menuReloadButton"
+                    android:nextFocusRight="@+id/menuReloadButton"
+                    android:nextFocusUp="@+id/menuExitButton"
+                    android:paddingHorizontal="20dp"
+                    android:text="@string/menu_reload"
+                    android:textAllCaps="false"
+                    android:textColor="@color/text_primary"
+                    android:textSize="19sp" />
+
+                <Button
+                    android:id="@+id/menuHomeButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/tv_button_bg"
+                    android:minHeight="46dp"
+                    android:nextFocusDown="@+id/menuSettingsButton"
+                    android:nextFocusLeft="@+id/menuHomeButton"
+                    android:nextFocusRight="@+id/menuHomeButton"
+                    android:nextFocusUp="@+id/menuReloadButton"
+                    android:paddingHorizontal="20dp"
+                    android:text="@string/menu_home"
+                    android:textAllCaps="false"
+                    android:textColor="@color/text_primary"
+                    android:textSize="19sp" />
+
+                <Button
+                    android:id="@+id/menuSettingsButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/tv_button_bg"
+                    android:minHeight="46dp"
+                    android:nextFocusDown="@+id/menuFullscreenNowButton"
+                    android:nextFocusLeft="@+id/menuSettingsButton"
+                    android:nextFocusRight="@+id/menuSettingsButton"
+                    android:nextFocusUp="@+id/menuHomeButton"
+                    android:paddingHorizontal="20dp"
+                    android:text="@string/menu_settings"
+                    android:textAllCaps="false"
+                    android:textColor="@color/text_primary"
+                    android:textSize="19sp" />
+
+                <Button
+                    android:id="@+id/menuFullscreenNowButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/tv_button_bg"
+                    android:minHeight="46dp"
+                    android:nextFocusDown="@+id/menuAutoFullscreenButton"
+                    android:nextFocusLeft="@+id/menuFullscreenNowButton"
+                    android:nextFocusRight="@+id/menuFullscreenNowButton"
+                    android:nextFocusUp="@+id/menuSettingsButton"
+                    android:paddingHorizontal="20dp"
+                    android:text="@string/menu_fullscreen_now"
+                    android:textAllCaps="false"
+                    android:textColor="@color/text_primary"
+                    android:textSize="19sp" />
+
+                <Button
+                    android:id="@+id/menuAutoFullscreenButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/tv_button_bg"
+                    android:minHeight="46dp"
+                    android:nextFocusDown="@+id/menuCursorButton"
+                    android:nextFocusLeft="@+id/menuAutoFullscreenButton"
+                    android:nextFocusRight="@+id/menuAutoFullscreenButton"
+                    android:nextFocusUp="@+id/menuFullscreenNowButton"
+                    android:paddingHorizontal="20dp"
+                    android:text="@string/menu_auto_fullscreen_on"
+                    android:textAllCaps="false"
+                    android:textColor="@color/text_primary"
+                    android:textSize="19sp" />
+
+                <Button
+                    android:id="@+id/menuCursorButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/tv_button_bg"
+                    android:minHeight="46dp"
+                    android:nextFocusDown="@+id/menuAdBlockButton"
+                    android:nextFocusLeft="@+id/menuCursorButton"
+                    android:nextFocusRight="@+id/menuCursorButton"
+                    android:nextFocusUp="@+id/menuAutoFullscreenButton"
+                    android:paddingHorizontal="20dp"
+                    android:text="@string/menu_cursor_off"
+                    android:textAllCaps="false"
+                    android:textColor="@color/text_primary"
+                    android:textSize="19sp" />
+
+                <Button
+                    android:id="@+id/menuAdBlockButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/tv_button_bg"
+                    android:minHeight="46dp"
+                    android:nextFocusDown="@+id/menuExitButton"
+                    android:nextFocusLeft="@+id/menuAdBlockButton"
+                    android:nextFocusRight="@+id/menuAdBlockButton"
+                    android:nextFocusUp="@+id/menuCursorButton"
+                    android:paddingHorizontal="20dp"
+                    android:text="@string/menu_adblock_on"
+                    android:textAllCaps="false"
+                    android:textColor="@color/text_primary"
+                    android:textSize="19sp" />
+
+                <Button
+                    android:id="@+id/menuExitButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/tv_button_bg"
+                    android:minHeight="46dp"
+                    android:nextFocusDown="@+id/menuReloadButton"
+                    android:nextFocusLeft="@+id/menuExitButton"
+                    android:nextFocusRight="@+id/menuExitButton"
+                    android:nextFocusUp="@+id/menuAdBlockButton"
+                    android:paddingHorizontal="20dp"
+                    android:text="@string/menu_exit"
+                    android:textAllCaps="false"
+                    android:textColor="@color/text_primary"
+                    android:textSize="19sp" />
+
+            </LinearLayout>
+
+        </ScrollView>
+
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/exitHintBanner"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="48dp"
+        android:background="@drawable/tv_hint_bg"
+        android:paddingHorizontal="32dp"
+        android:paddingVertical="16dp"
+        android:text="@string/exit_back_hint"
+        android:textColor="@color/text_primary"
+        android:textSize="24sp"
+        android:visibility="gone" />
+
+</FrameLayout>

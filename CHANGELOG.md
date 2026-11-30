@@ -1,0 +1,58 @@
+# Changelog
+
+Todos los cambios relevantes de **Fútbol en Casa** se documentan en este archivo siguiendo el formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
+
+## [0.6.0] - 2026-11-27 — Direcciones alternativas y ajustes en TV (MVP completo)
+
+### Añadido
+- Gestión pura de direcciones en `domain/` (`Mirror`, `MirrorSelector`, ampliación de `UrlValidator` con normalización HTTPS y clave canónica, y `RequestFilter.updateAllowedMirrorHosts` seguro entre hilos), cubierta con pruebas unitarias JUnit 4 (`MirrorSelectorTest`, ampliación de `UrlValidatorTest` y `RequestFilterTest`).
+- Persistencia local defensiva en `data/MirrorRepository.kt` (`SharedPreferences` `futbol_en_casa_prefs` con `try/catch` y respaldo automático a las 3 direcciones predefinidas ante datos corruptos).
+- Pantalla `"Direcciones y ajustes"` (`ui/SettingsActivity.kt`) 100 % navegable con D-pad para cambiar de espejo con un toque, distinguir la dirección activa y añadir, editar o eliminar direcciones personalizadas HTTPS con confirmación de borrado.
+- Integración completa en `MainActivity`: memoria de la última dirección activa entre sesiones, acceso `"Direcciones y ajustes"` en el menú rápido (`☰`), `"Ir al inicio"` alineado con la dirección activa, sincronización en vivo del filtro de redirecciones y botón `"Probar otra dirección"` en la pantalla de error.
+
+## [0.5.0] - 2026-11-27 — Pantalla completa automática de vídeo
+
+### Añadido
+- Lógica pura de automatización y protección anti-bucle en `domain/AutoFullscreenPolicy.kt` y `FullscreenTriggerResult.kt`, cubierta con pruebas unitarias JUnit 4 (`AutoFullscreenPolicyTest`).
+- Script seguro `web/FullscreenScript.kt` (sin `@JavascriptInterface`) para localizar el reproductor principal (`<video>`/`<iframe>`) y activar pantalla completa mediante un disparador transitorio autolimpiable.
+- Detección automática del inicio de reproducción en `MainActivity` (`OnHierarchyChangeListener` con debounce de `350 ms`), supresión anti-bucle al salir con *Atrás* restaurando el scroll previo y restablecimiento al cambiar de página o recargar.
+- Opciones `"Pantalla completa ahora"` y `"Pantalla completa auto: Activada / Desactivada"` en el menú rápido (`☰`), adaptado con `ScrollView` y botones compactos para caber cómodamente en los `540dp` útiles del Fire TV.
+
+## [0.4.0] - 2026-11-25 — Puntero virtual controlado con el mando
+
+### Añadido
+- Física pura del cursor en `domain/CursorController.kt` (centrado, clamping al redimensionar, aceleración progresiva por repetición y scroll vertical en bordes) y extensión de `RemoteKeyMapper`/`RemoteAction` (`ToggleCursor`, `MoveCursor`, `ClickCursor`).
+- Vista `CursorOverlayView` transparente de alto contraste con onda visual de confirmación de clic, compatible con `NoPunchingSurfaceView` en Fire TV.
+- Modo puntero opcional desactivado al arrancar, alternable desde el menú rápido (`☰`, `"Puntero: Desactivado / Activado"`) y con atajo directo en *Avance rápido* (`⏩`) con aviso breve.
+- Clic sintético `MotionEvent` sobre el visor web y sobre reproductores en pantalla completa, auto-ocultación tras 5 segundos de inactividad o al entrar en vídeo a pantalla completa, y cesión automática del D-pad en menús y errores.
+- Pruebas unitarias JUnit 4 (`CursorControllerTest` y ampliación de `RemoteKeyMapperTest`).
+
+## [0.3.0] - 2026-11-25 — Bloqueo de anuncios, ventanas emergentes y redirecciones
+
+### Añadido
+- Lista conservadora de dominios publicitarios, pop-unders y rastreo en `assets/ad_blocklist.txt`, cargada con protección `try/catch` (`BlocklistLoader`).
+- Filtrado puro en `domain/` (`AdBlocklist`, `RequestFilter`, `FilterDecision`) con coincidencia exacta por dominio/subdominio, lista blanca de espejos en el frame principal y respeto a recursos `blob:`/`data:` e `iframe`s HTTPS de reproductores.
+- Bloqueo silencioso en `TvWebViewClient` (`shouldInterceptRequest` con respuesta vacía y `shouldOverrideUrlLoading`) y bloqueo permanente de ventanas emergentes (`setSupportMultipleWindows(true)` + `TvWebChromeClient.onCreateWindow = false`).
+- Interruptor temporal `"Bloqueo de anuncios: Activado / Pausado"` en el menú rápido (`☰`) con estado `@Volatile` que arranca siempre activado y recarga la página al alternar.
+- Pruebas unitarias JUnit 4 (`AdBlocklistTest`, `RequestFilterTest`).
+
+## [0.2.0] - 2026-11-25 — Visor web para TV
+
+### Añadido
+- Visor `WebView` a pantalla completa en versión de escritorio (`DesktopUserAgent` derivado del motor real) cargando `https://futbol-libre.app/futbollibre`, con barra discreta de progreso y pantalla siempre encendida (`FLAG_KEEP_SCREEN_ON`).
+- Navegación adaptada al mando Fire TV: retroceso por historial con *Atrás*, doble *Atrás* (2 s) con banner nativo para salir, menú rápido en `☰` (`Recargar`, `Ir al inicio`, `Salir`) y recarga directa en `⏪`.
+- Pantalla de error en español manejable con D-pad ante fallos de red, HTTP 4xx/5xx o certificado SSL del documento principal.
+- Controles de seguridad y reproducción: bloqueo de esquemas distintos de HTTPS y descargas automáticas, rechazo estricto de errores SSL, sin `addJavascriptInterface`, política `MediaPermissionPolicy` (`PROTECTED_MEDIA_ID` únicamente), cookies de terceros para reproductores y soporte de vídeo a pantalla completa alineado con `NoPunchingSurfaceView` en Amazon WebView de Fire TV.
+- Pruebas unitarias JUnit 4 en `domain/` (`UrlValidatorTest`, `DesktopUserAgentTest`, `RemoteKeyMapperTest`, `MediaPermissionPolicyTest`).
+
+## [0.1.0] - 2026-11-24 — Setup inicial
+
+### Añadido
+- Proyecto Android nativo en Kotlin con Gradle Kotlin DSL (`Gradle 8.13`, `AGP 8.13.2`, `Kotlin 2.0.21`, `minSdk 28` / `targetSdk 35`).
+- Manifiesto preparado para Fire TV y Android TV (`LEANBACK_LAUNCHER`, banner `320x180`, icono adaptativo vectorial y sin pantalla táctil requerida).
+- Pantalla provisional a pantalla completa inmersiva y en horizontal con el texto `"Preparando el visor…"`.
+- Seguridad de red configurada con permiso único `INTERNET` y tráfico HTTP en texto claro bloqueado (`network_security_config.xml`).
+- Prueba unitaria JUnit de ejemplo (`SetupSanityTest`) y script `tools/generate-banner.ps1` para generar el banner de TV.
+
+### Eliminado
+- Carpeta plantilla `tests/` en la raíz (las pruebas unitarias residen en `app/src/test/`).
