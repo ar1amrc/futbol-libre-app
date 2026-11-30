@@ -20,7 +20,7 @@
 | ID futura spec | Objetivo breve | Dependencias | Estado |
 | :--- | :--- | :--- | :--- |
 | `007-nuevo-icono` | Actualizar el icono de la app (y adaptar banner TV si aplica) usando `docs/assets/nuevo-icono.webp` | `001-setup-inicial` | `Completado` |
-| `008-ci-github-actions` | Pipeline de compilación automática (CI) de APK en GitHub Actions y publicación de Releases | Fase 1 | `En progreso` |
+| `008-ci-github-actions` | Pipeline de compilación automática (CI) de APK en GitHub Actions y publicación de Releases | Fase 1 | `Completado` |
 | `009-auto-actualizacion-github` | Comprobación automática de nueva versión en GitHub Releases al iniciar la app, con aviso en TV y descarga/instalación del APK | `008-ci-github-actions` | `Pendiente` |
 | `010-lista-bloqueo-actualizable` | Lista de dominios de bloqueo actualizable de forma remota o manual desde ajustes | Fase 1, `003-bloqueo-anuncios` | `Pendiente` |
 | `011-compatibilidad-android-tv` | Compatibilidad total con otros Android TV / Google TV y TV Boxes (mandos genéricos sin botones dedicados, `WebView` estándar y launchers TV), manteniendo Fire TV como foco principal | Fase 1 | `Pendiente` |

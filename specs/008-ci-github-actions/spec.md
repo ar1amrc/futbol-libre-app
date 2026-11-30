@@ -1,6 +1,6 @@
 # Spec 008: Compilación Automática (CI) y Publicación de Releases en GitHub
 
-1. **Estado**: `aprobado`
+1. **Estado**: `completado`
 
 2. **Contexto y Objetivo**:
    Hasta ahora cada ejecución de pruebas, análisis estático y compilación del APK `release` firmado depende manualmente del PC local. Esta especificación automatiza la validación continua de cada cambio subido al repositorio (pruebas unitarias, análisis estático y compilación) y la publicación reproducible de APKs `release` firmados en GitHub Releases al crear una etiqueta de versión (`v*`) o lanzar un disparo manual. Además, deja una estructura de *Releases* estable con nombres predecibles y huella `SHA-256` que servirá de base directa para la auto-actualización desde la TV (`009-auto-actualizacion-github`).

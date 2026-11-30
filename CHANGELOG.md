@@ -2,6 +2,16 @@
 
 Todos los cambios relevantes de **Fútbol en Casa** se documentan en este archivo siguiendo el formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [0.8.0] - 2026-11-30 — Compilación automática (CI) y GitHub Releases
+
+### Añadido
+- Workflow de integración continua `.github/workflows/ci.yml` (`contents: read`, JDK 17, caché Gradle) que ejecuta pruebas unitarias, `lintDebug` y `assembleDebug` en cada `push`/`pull_request` a `main` publicando el APK de depuración como artefacto.
+- Workflow de publicación `.github/workflows/release.yml` (disparo por etiqueta `v*` o manual) que valida coherencia entre etiqueta y `versionName`, verifica los 4 secretos de firma, ejecuta tests + `lint` + `assembleRelease`, comprueba la firma con `apksigner`, limpia el keystore temporal (`if: always()`) y publica `futbol-en-casa-vX.Y.Z.apk` junto con `SHA256SUMS.txt` en GitHub Releases.
+- Guía operativa CI/CD en `docs/deployment.md`.
+
+### Cambiado
+- Permiso ejecutable (`100755`) fijado en `gradlew` y versión actualizada a `0.8.0` (`versionCode = 3`).
+
 ## [0.7.0] - 2026-11-30 — Nuevo icono adaptativo y banner TV
 
 ### Añadido
