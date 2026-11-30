@@ -7,7 +7,7 @@
 | :--- | :--- | :--- | :--- |
 | `001-setup-inicial` | Estructura del proyecto Android Kotlin/Gradle, manifiesto Fire TV / Android TV con banner e icono, JUnit configurado y APK compilable | — | `Completado` |
 
-## Fase 1: MVP Core
+## Fase 1: MVP Core (`Completada`)
 | ID futura spec | Objetivo breve | Dependencias | Estado |
 | :--- | :--- | :--- | :--- |
 | `002-visor-web-tv` | Visor `WebView` a pantalla completa cargando la agenda de hoy, navegación Atrás/recarga con el mando y manejo de errores de red | `001-setup-inicial` | `Completado` |
@@ -16,12 +16,23 @@
 | `005-pantalla-completa-video` | Activación automática de pantalla completa al iniciar la reproducción de un vídeo en el visor | `002-visor-web-tv` | `Completado` |
 | `006-direcciones-alternativas` | Gestión de las 3 direcciones predefinidas, menú de ajustes en TV para añadir/editar URLs, y aviso con cambio rápido si la dirección cae | `002-visor-web-tv`, `003-bloqueo-anuncios` | `Completado` |
 
-## Fase 2: Evolución / Post-MVP
+## Fase 2: Evolución y Distribución (`En curso`)
 | ID futura spec | Objetivo breve | Dependencias | Estado |
 | :--- | :--- | :--- | :--- |
-| — | Lista de dominios de bloqueo actualizable de forma remota o manual | Fase 1 | `Aplazada` |
-| — | Marcadores o canales favoritos de acceso rápido | Fase 1 | `Aplazada` |
-| — | Pipeline de compilación automática (CI) de APK en GitHub Actions | Fase 1 | `Aplazada` |
+| `007-nuevo-icono` | Actualizar el icono de la app (y adaptar banner TV si aplica) usando `docs/assets/nuevo-icono.webp` | `001-setup-inicial` | `Completado` |
+| `008-ci-github-actions` | Pipeline de compilación automática (CI) de APK en GitHub Actions y publicación de Releases | Fase 1 | `Pendiente` |
+| `009-auto-actualizacion-github` | Comprobación automática de nueva versión en GitHub Releases al iniciar la app, con aviso en TV y descarga/instalación del APK | `008-ci-github-actions` | `Pendiente` |
+| `010-lista-bloqueo-actualizable` | Lista de dominios de bloqueo actualizable de forma remota o manual desde ajustes | Fase 1, `003-bloqueo-anuncios` | `Pendiente` |
+| `011-compatibilidad-android-tv` | Compatibilidad total con otros Android TV / Google TV y TV Boxes (mandos genéricos sin botones dedicados, `WebView` estándar y launchers TV), manteniendo Fire TV como foco principal | Fase 1 | `Pendiente` |
+
+## Fase 3: Mejora constante
+| ID futura spec | Objetivo breve | Dependencias | Estado |
+| :--- | :--- | :--- | :--- |
+| — | Marcadores o canales favoritos de acceso rápido desde el menú rápido `☰` | Fase 1 | `Propuesta` |
+| — | Ajuste de velocidad, tamaño y color del puntero virtual en el menú de ajustes | `004-cursor-mando` | `Propuesta` |
+| — | Comprobación automática de disponibilidad de URLs al arrancar con salto inteligente a alternativa funcional | `006-direcciones-alternativas` | `Propuesta` |
+| — | Visor de diagnóstico en TV (dominios bloqueados recientemente y estado de red/WebView sin conectar PC) | `003-bloqueo-anuncios` | `Propuesta` |
+| — | Reasignación personalizable de atajos del mando a distancia (`⏩`, `⏪`, etc.) | `002-visor-web-tv` | `Propuesta` |
 
 ## Fuera de alcance (v1)
 - Publicación en Google Play Store o Amazon Appstore.

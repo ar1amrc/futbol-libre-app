@@ -53,8 +53,9 @@ Aplicación Android personal para Fire TV Stick 4K Plus (Fire OS 8 / Android 11)
 - Código e identificadores en inglés; textos de interfaz, specs y documentación en español.
 - Todo desarrollo de funcionalidad sigue SDD guiado por `docs/constitution.md` y `docs/roadmap.md`.
 - Verificar siempre los cambios visuales en emulador Android TV (1080p) o en el Fire TV real, navegando solo con D-pad.
+- Al cerrar una spec y marcarla como `Completado` en `docs/roadmap.md`, comprobar `git status` (sin secretos ni keystores), crear commit descriptivo y subir los cambios al repositorio de GitHub (`git push`).
 
 ## Memoria y Límites
 - Al empezar, lee `MEMORY.md` para conocer el estado actual y las decisiones tomadas.
-- ✅ Siempre: actualizar `MEMORY.md` (máximo ~50 líneas) al terminar cada tarea o fase relevante.
+- ✅ Siempre: actualizar `MEMORY.md` (máximo ~50 líneas) al terminar cada tarea o fase relevante, y hacer commit + `git push` a GitHub al cerrar cada spec completada en `docs/roadmap.md` (verificando antes que no haya secretos ni keystores).
 - ❌ Nunca: escribir código de producción sin una spec aprobada, guardar secretos en el repositorio ni desplegar a producción sin aprobación explícita.

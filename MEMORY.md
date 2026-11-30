@@ -2,8 +2,8 @@
 Memoria dinámica entre sesiones. Máximo ~50 líneas: resume o elimina lo que ya no aporte.
 
 ## Estado actual
-- Fase: Fase 1 MVP completada (`0.6.0`) — specs `001` a `006` cerradas y verificadas en Fire TV.
-- Release actual: `0.6.0` (`CHANGELOG.md`, `docs/roadmap.md`, `README.md` y `specs/001..006` al día).
+- Fase: Fase 2 en curso — Spec `007-nuevo-icono` completada (`0.7.0`) y verificada en Fire TV.
+- Release actual: `0.7.0` (`CHANGELOG.md`, `docs/roadmap.md`, `README.md` y `specs/001..007` al día).
 
 ## Decisiones (y por qué)
 - **Enfoque WebView envoltorio**: abre la web a pantalla completa con mando y bloqueo; se descartó app con UI propia + scraping por fragilidad.
@@ -15,12 +15,14 @@ Memoria dinámica entre sesiones. Máximo ~50 líneas: resume o elimina lo que y
 - **Pantalla completa auto (005)**: activada al arrancar + interruptor y `"Pantalla completa ahora"` en `☰`; Atrás sale a la página del partido con protección anti-bucle.
 - **Direcciones (006)**: 3 predefinidas + personalizadas editables desde "Direcciones y ajustes" en `☰`; recuerda última activa entre sesiones (fallback a principal) y botón "Probar otra dirección" en pantalla de error.
 - **UX del visor (002)**: doble Atrás (2 s) para salir, menú rápido en `☰` + recarga directa en `⏪`, versión de escritorio y pantalla siempre encendida.
+- **Cierre de specs y GitHub**: al cerrar cada spec y marcarla `Completado` en `docs/roadmap.md`, verificar `git status` (sin secretos/keystores) y subir commit + `git push` a GitHub.
 
 ## Aprendizajes y errores a evitar
 - En este PC no hay `java` ni `gradle` en `PATH`: usar `$env:JAVA_HOME='C:\Program Files\Android\Android Studio\jbr'; .\gradlew.bat ...`; versiones fijadas AGP `8.13.2` / Kotlin `2.0.21` / Gradle `8.13`.
 - Gradle desde el agente necesita ejecutarse fuera del sandbox (lock de `~/.gradle` y descarga de dependencias).
 - Amazon WebView en Fire TV (`NoPunchingSurfaceView` en `z=-2`): mantener ventana, contenedor y `WebView` transparentes, sin `LAYER_TYPE_HARDWARE`, y fijar `scrollTo(0,0)` + alineación de `SurfaceView` en pantalla completa.
 - Verificar que el Fire TV ejecuta Fire OS (Android) y no Vega OS (Linux sin soporte APK).
+- En Fire OS 8 el launcher ignora `android:banner` en apps instaladas por sideload y centra `android:icon` en la tarjeta; mantener igualmente `banner.png` (`320×180`) para Android TV / Google TV.
 
 ## Próximos pasos
-- Fase 2 opcional (ver `docs/roadmap.md`): lista de bloqueo actualizable, marcadores/favoritos, CI en GitHub Actions o compilación de APK release firmado.
+- Siguiente spec de Fase 2: `008-ci-github-actions` (CI de APK y GitHub Releases), seguida de `009-auto-actualizacion-github`, `010-lista-bloqueo-actualizable` y `011-compatibilidad-android-tv`.

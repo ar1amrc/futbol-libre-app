@@ -2,6 +2,19 @@
 
 Todos los cambios relevantes de **Fútbol en Casa** se documentan en este archivo siguiendo el formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [0.7.0] - 2026-11-30 — Nuevo icono adaptativo y banner TV
+
+### Añadido
+- Script reproducible `tools/generate-assets.py` (Python + Pillow) que genera el icono adaptativo en 5 densidades (`mipmap-mdpi` a `xxxhdpi` en WebP sin pérdida) y el banner horizontal TV (`320×180`) a partir de `docs/assets/nuevo-icono.webp`.
+- Fondo vectorizado con degradado radial azul petróleo (`res/drawable/ic_launcher_background.xml`) y configuración de firma `release` segura mediante `keystore.properties` (ignorado por Git) o variables de entorno en `app/build.gradle.kts` (`versionCode = 2`, `versionName = "0.7.0"`).
+
+### Cambiado
+- Actualizados el icono adaptativo (`mipmap-anydpi/ic_launcher.xml`, `colors.xml`) y el banner de Android TV (`drawable-xhdpi/banner.png`) con la nueva identidad visual.
+- Procedimiento SDD en `AGENTS.md` actualizado para incluir commit y `git push` a GitHub al cerrar cada spec completada.
+
+### Eliminado
+- Activos provisionales de Fase 0: `res/drawable/ic_launcher_foreground.xml` y `tools/generate-banner.ps1`.
+
 ## [0.6.0] - 2026-11-27 — Direcciones alternativas y ajustes en TV (MVP completo)
 
 ### Añadido
