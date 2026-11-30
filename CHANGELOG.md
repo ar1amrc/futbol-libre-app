@@ -2,6 +2,17 @@
 
 Todos los cambios relevantes de **Fútbol en Casa** se documentan en este archivo siguiendo el formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [0.9.0] - 2026-11-30 — Auto-actualización desde GitHub Releases
+
+### Añadido
+- Lógica pura de comprobación de actualizaciones en `domain/` (`AppUpdate`, `UpdateChecker` con comparación semántica, descarte de *drafts*/*prereleases*, lista blanca estricta de hosts oficiales de GitHub, parseo/verificación `SHA-256` y política de no interrupción en vídeo a pantalla completa), cubierta con pruebas unitarias JUnit 4 (`UpdateCheckerTest`).
+- Persistencia de versión omitida (`data/UpdatePreferences.kt`) y cliente HTTPS defensivo (`data/GitHubUpdateClient.kt`) con validación manual de cada redirección 3xx, limpieza de temporales en `cacheDir/updates/`, cálculo `SHA-256` en streaming y cancelación limpia.
+- Panel modal reutilizable `res/layout/view_update_overlay.xml` y controlador `ui/UpdateFlowController.kt` 100 % navegables con D-pad, gestión de `REQUEST_INSTALL_PACKAGES` e instalación asistida mediante `FileProvider` (`res/xml/file_paths.xml`).
+- Comprobación silenciosa en segundo plano al iniciar `MainActivity` y botón manual `"Buscar actualizaciones"` con versión instalada (`BuildConfig.VERSION_NAME`) en `"Direcciones y ajustes"` (`SettingsActivity`).
+
+### Cambiado
+- Habilitado `buildConfig = true` y versión actualizada a `0.9.0` (`versionCode = 4`) en `app/build.gradle.kts`.
+
 ## [0.8.0] - 2026-11-30 — Compilación automática (CI) y GitHub Releases
 
 ### Añadido

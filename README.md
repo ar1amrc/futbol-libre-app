@@ -5,7 +5,7 @@ Aplicación Android personal para **Fire TV Stick 4K Plus** que envuelve la web 
 > **Aviso legal:** Esta aplicación no aloja, almacena ni redistribuye contenido audiovisual; actúa únicamente como navegador dedicado para uso personal y no se publica en tiendas de aplicaciones.
 
 ## Estado del proyecto
-- **Fase 2 en curso (`0.8.0`)** (specs `001` a `008` completadas; siguiente: `009-auto-actualizacion-github`).
+- **Fase 2 en curso (`0.9.0`)** (specs `001` a `009` completadas; siguiente: `010-lista-bloqueo-actualizable`).
 
 ## Requisitos
 - **En PC**: Android Studio con Android SDK 35 y JDK 17+.

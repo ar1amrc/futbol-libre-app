@@ -2,8 +2,8 @@
 Memoria dinámica entre sesiones. Máximo ~50 líneas: resume o elimina lo que ya no aporte.
 
 ## Estado actual
-- Fase: Fase 2 en curso — Spec `008-ci-github-actions` completada (`0.8.0`) con CI y Release `v0.8.0` verificados en GitHub Actions.
-- Release actual: `0.8.0` (`CHANGELOG.md`, `docs/roadmap.md`, `README.md` y `specs/001..008` al día).
+- Fase: Fase 2 en curso — Spec `009-auto-actualizacion-github` completada (`0.9.0`) y verificada en Fire TV.
+- Release actual: `0.9.0` (`CHANGELOG.md`, `docs/roadmap.md`, `README.md` y `specs/001..009` al día).
 
 ## Decisiones (y por qué)
 - **Enfoque WebView envoltorio**: abre la web a pantalla completa con mando y bloqueo; se descartó app con UI propia + scraping por fragilidad.
@@ -23,6 +23,7 @@ Memoria dinámica entre sesiones. Máximo ~50 líneas: resume o elimina lo que y
 - Amazon WebView en Fire TV (`NoPunchingSurfaceView` en `z=-2`): mantener ventana, contenedor y `WebView` transparentes, sin `LAYER_TYPE_HARDWARE`, y fijar `scrollTo(0,0)` + alineación de `SurfaceView` en pantalla completa.
 - Verificar que el Fire TV ejecuta Fire OS (Android) y no Vega OS (Linux sin soporte APK).
 - En Fire OS 8 el launcher ignora `android:banner` en apps instaladas por sideload y centra `android:icon` en la tarjeta; mantener igualmente `banner.png` (`320×180`) para Android TV / Google TV.
+- El repositorio `ar1amrc/futbol-libre-app` es público para permitir consultas sin token a GitHub Releases desde el Fire TV (sin secretos ni keystores en historial).
 
 ## Próximos pasos
-- Siguiente spec de Fase 2: `009-auto-actualizacion-github` (comprobación automática en GitHub Releases + descarga/instalación en TV), seguida de `010-lista-bloqueo-actualizable` y `011-compatibilidad-android-tv`.
+- Siguientes en Fase 2 (en pausa a petición del usuario): `010-lista-bloqueo-actualizable` y `011-compatibilidad-android-tv`.

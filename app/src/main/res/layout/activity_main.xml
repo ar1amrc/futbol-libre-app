@@ -296,6 +296,8 @@
 
     </FrameLayout>
 
+    <include layout="@layout/view_update_overlay" />
+
     <TextView
         android:id="@+id/exitHintBanner"
         android:layout_width="wrap_content"

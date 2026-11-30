@@ -1,0 +1,274 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/updateOverlay"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/scrim_dark"
+    android:clickable="true"
+    android:focusable="false"
+    android:visibility="gone">
+
+    <ScrollView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:fadeScrollbars="false">
+
+        <LinearLayout
+            android:layout_width="680dp"
+            android:layout_height="wrap_content"
+            android:background="@drawable/tv_panel_bg"
+            android:orientation="vertical"
+            android:padding="24dp">
+
+            <TextView
+                android:id="@+id/updateTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/text_primary"
+                android:textSize="24sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/updateVersionInfo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:textColor="@color/border_active"
+                android:textSize="19sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/updateNotes"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:ellipsize="end"
+                android:maxLines="8"
+                android:textColor="@color/text_secondary"
+                android:textSize="18sp"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/updateProgressContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/updateProgressText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/text_primary"
+                    android:textSize="18sp" />
+
+                <ProgressBar
+                    android:id="@+id/updateProgressBar"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="10dp"
+                    android:layout_marginTop="12dp"
+                    android:max="100"
+                    android:progressBackgroundTint="@color/progress_track"
+                    android:progressTint="@color/surface_button_focused" />
+
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/updateErrorText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:textColor="@color/text_error"
+                android:textSize="18sp"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/updatePromptActions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="22dp"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <Button
+                    android:id="@+id/updateNowButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="@drawable/tv_button_bg"
+                    android:minHeight="52dp"
+                    android:nextFocusDown="@+id/updateNowButton"
+                    android:nextFocusLeft="@+id/updateNowButton"
+                    android:nextFocusRight="@+id/updateLaterButton"
+                    android:nextFocusUp="@+id/updateNowButton"
+                    android:paddingHorizontal="12dp"
+                    android:text="@string/update_action_now"
+                    android:textAllCaps="false"
+                    android:textColor="@color/text_primary"
+                    android:textSize="18sp" />
+
+                <Button
+                    android:id="@+id/updateLaterButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/tv_button_bg"
+                    android:minHeight="52dp"
+                    android:nextFocusDown="@+id/updateLaterButton"
+                    android:nextFocusLeft="@+id/updateNowButton"
+                    android:nextFocusRight="@+id/updateSkipButton"
+                    android:nextFocusUp="@+id/updateLaterButton"
+                    android:paddingHorizontal="12dp"
+                    android:text="@string/update_action_later"
+                    android:textAllCaps="false"
+                    android:textColor="@color/text_primary"
+                    android:textSize="18sp" />
+
+                <Button
+                    android:id="@+id/updateSkipButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/tv_button_bg"
+                    android:minHeight="52dp"
+                    android:nextFocusDown="@+id/updateSkipButton"
+                    android:nextFocusLeft="@+id/updateLaterButton"
+                    android:nextFocusRight="@+id/updateSkipButton"
+                    android:nextFocusUp="@+id/updateSkipButton"
+                    android:paddingHorizontal="12dp"
+                    android:text="@string/update_action_skip"
+                    android:textAllCaps="false"
+                    android:textColor="@color/text_primary"
+                    android:textSize="18sp" />
+
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/updateDownloadActions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="22dp"
+                android:gravity="end"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <Button
+                    android:id="@+id/updateCancelDownloadButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/tv_button_bg"
+                    android:minWidth="200dp"
+                    android:minHeight="52dp"
+                    android:nextFocusDown="@+id/updateCancelDownloadButton"
+                    android:nextFocusLeft="@+id/updateCancelDownloadButton"
+                    android:nextFocusRight="@+id/updateCancelDownloadButton"
+                    android:nextFocusUp="@+id/updateCancelDownloadButton"
+                    android:paddingHorizontal="24dp"
+                    android:text="@string/update_action_cancel"
+                    android:textAllCaps="false"
+                    android:textColor="@color/text_primary"
+                    android:textSize="19sp" />
+
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/updatePermissionActions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="22dp"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <Button
+                    android:id="@+id/updateOpenSettingsButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1.3"
+                    android:background="@drawable/tv_button_bg"
+                    android:minHeight="52dp"
+                    android:nextFocusDown="@+id/updateOpenSettingsButton"
+                    android:nextFocusLeft="@+id/updateOpenSettingsButton"
+                    android:nextFocusRight="@+id/updatePermissionCancelButton"
+                    android:nextFocusUp="@+id/updateOpenSettingsButton"
+                    android:paddingHorizontal="16dp"
+                    android:text="@string/update_permission_open_settings"
+                    android:textAllCaps="false"
+                    android:textColor="@color/text_primary"
+                    android:textSize="18sp" />
+
+                <Button
+                    android:id="@+id/updatePermissionCancelButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="0.7"
+                    android:background="@drawable/tv_button_bg"
+                    android:minHeight="52dp"
+                    android:nextFocusDown="@+id/updatePermissionCancelButton"
+                    android:nextFocusLeft="@+id/updateOpenSettingsButton"
+                    android:nextFocusRight="@+id/updatePermissionCancelButton"
+                    android:nextFocusUp="@+id/updatePermissionCancelButton"
+                    android:paddingHorizontal="16dp"
+                    android:text="@string/update_action_cancel"
+                    android:textAllCaps="false"
+                    android:textColor="@color/text_primary"
+                    android:textSize="18sp" />
+
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/updateErrorActions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="22dp"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <Button
+                    android:id="@+id/updateRetryButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="@drawable/tv_button_bg"
+                    android:minHeight="52dp"
+                    android:nextFocusDown="@+id/updateRetryButton"
+                    android:nextFocusLeft="@+id/updateRetryButton"
+                    android:nextFocusRight="@+id/updateCloseErrorButton"
+                    android:nextFocusUp="@+id/updateRetryButton"
+                    android:paddingHorizontal="16dp"
+                    android:text="@string/update_action_retry"
+                    android:textAllCaps="false"
+                    android:textColor="@color/text_primary"
+                    android:textSize="19sp" />
+
+                <Button
+                    android:id="@+id/updateCloseErrorButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/tv_button_bg"
+                    android:minHeight="52dp"
+                    android:nextFocusDown="@+id/updateCloseErrorButton"
+                    android:nextFocusLeft="@+id/updateRetryButton"
+                    android:nextFocusRight="@+id/updateCloseErrorButton"
+                    android:nextFocusUp="@+id/updateCloseErrorButton"
+                    android:paddingHorizontal="16dp"
+                    android:text="@string/update_action_close"
+                    android:textAllCaps="false"
+                    android:textColor="@color/text_primary"
+                    android:textSize="19sp" />
+
+            </LinearLayout>
+
+        </LinearLayout>
+
+    </ScrollView>
+
+</FrameLayout>

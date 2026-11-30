@@ -3,6 +3,8 @@ package com.futbolencasa.tv.ui
 import android.app.Activity
 import android.content.Context
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
@@ -21,6 +23,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.futbolencasa.tv.BuildConfig
 import com.futbolencasa.tv.R
 import com.futbolencasa.tv.data.MirrorRepository
 import com.futbolencasa.tv.domain.MirrorMutationResult
@@ -33,6 +36,7 @@ class SettingsActivity : Activity() {
     private lateinit var mirrorRepository: MirrorRepository
     private lateinit var settingsContentContainer: LinearLayout
     private lateinit var settingsSubtitle: TextView
+    private lateinit var checkUpdatesButton: Button
     private lateinit var addMirrorButton: Button
     private lateinit var backToViewerButton: Button
     private lateinit var mirrorListContainer: LinearLayout
@@ -46,6 +50,11 @@ class SettingsActivity : Activity() {
     private lateinit var deleteConfirmUrl: TextView
     private lateinit var deleteConfirmButton: Button
     private lateinit var deleteCancelButton: Button
+    private lateinit var settingsStatusBanner: TextView
+    private lateinit var updateFlowController: UpdateFlowController
+
+    private val statusHandler = Handler(Looper.getMainLooper())
+    private val hideStatusRunnable = Runnable { settingsStatusBanner.visibility = View.GONE }
 
     private var editingOriginalUrl: String? = null
     private var pendingDeleteUrl: String? = null
@@ -59,8 +68,36 @@ class SettingsActivity : Activity() {
 
         mirrorRepository = MirrorRepository(this)
         bindViews()
+        updateFlowController = UpdateFlowController(
+            activity = this,
+            rootView = findViewById(android.R.id.content),
+            onVisibilityChanged = { visible ->
+                if (visible) {
+                    statusHandler.removeCallbacks(hideStatusRunnable)
+                    settingsStatusBanner.visibility = View.GONE
+                    settingsContentContainer.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+                } else {
+                    settingsContentContainer.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+                    hideSystemBars()
+                    checkUpdatesButton.post { checkUpdatesButton.requestFocus() }
+                }
+            },
+            canShowAutoPrompt = { false }
+        )
         bindActions()
         renderMirrors()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        hideSystemBars()
+        updateFlowController.onResume()
+    }
+
+    override fun onDestroy() {
+        statusHandler.removeCallbacks(hideStatusRunnable)
+        updateFlowController.destroy()
+        super.onDestroy()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -71,6 +108,21 @@ class SettingsActivity : Activity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (updateFlowController.isOverlayVisible) {
+            if (event.keyCode == KeyEvent.KEYCODE_BACK) {
+                if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                    if (updateFlowController.handleBackPressed()) {
+                        consumedBackPress = true
+                        return true
+                    }
+                } else if (event.action == KeyEvent.ACTION_UP && consumedBackPress) {
+                    consumedBackPress = false
+                    return true
+                }
+            }
+            return super.dispatchKeyEvent(event)
+        }
+
         if (event.keyCode == KeyEvent.KEYCODE_BACK) {
             if (event.action == KeyEvent.ACTION_DOWN) {
                 when {
@@ -96,6 +148,7 @@ class SettingsActivity : Activity() {
     private fun bindViews() {
         settingsContentContainer = findViewById(R.id.settingsContentContainer)
         settingsSubtitle = findViewById(R.id.settingsSubtitle)
+        checkUpdatesButton = findViewById(R.id.checkUpdatesButton)
         addMirrorButton = findViewById(R.id.addMirrorButton)
         backToViewerButton = findViewById(R.id.backToViewerButton)
         mirrorListContainer = findViewById(R.id.mirrorListContainer)
@@ -109,9 +162,16 @@ class SettingsActivity : Activity() {
         deleteConfirmUrl = findViewById(R.id.deleteConfirmUrl)
         deleteConfirmButton = findViewById(R.id.deleteConfirmButton)
         deleteCancelButton = findViewById(R.id.deleteCancelButton)
+        settingsStatusBanner = findViewById(R.id.settingsStatusBanner)
     }
 
     private fun bindActions() {
+        checkUpdatesButton.setOnClickListener {
+            showStatusBanner(getString(R.string.settings_checking_updates))
+            updateFlowController.checkForUpdates(isManual = true) { statusMessage ->
+                showStatusBanner(statusMessage)
+            }
+        }
         addMirrorButton.setOnClickListener {
             openEditor(originalUrl = null)
         }
@@ -146,7 +206,11 @@ class SettingsActivity : Activity() {
         val activeKey = UrlValidator.canonicalKey(activeMirror.url)
         val requestedFocusKey = UrlValidator.canonicalKey(focusUrl) ?: activeKey
 
-        settingsSubtitle.text = getString(R.string.settings_subtitle, activeMirror.label)
+        settingsSubtitle.text = getString(
+            R.string.settings_subtitle_with_version,
+            activeMirror.label,
+            BuildConfig.VERSION_NAME
+        )
         mirrorListContainer.removeAllViews()
 
         val rowSpacingPx = dpToPx(10)
@@ -260,11 +324,13 @@ class SettingsActivity : Activity() {
 
     private fun wireFocusNavigation(rows: List<MirrorRow>) {
         if (rows.isEmpty()) {
+            checkUpdatesButton.nextFocusDownId = checkUpdatesButton.id
             addMirrorButton.nextFocusDownId = addMirrorButton.id
             backToViewerButton.nextFocusDownId = backToViewerButton.id
             return
         }
         val firstRow = rows.first()
+        checkUpdatesButton.nextFocusDownId = firstRow.primary.id
         addMirrorButton.nextFocusDownId = firstRow.primary.id
         backToViewerButton.nextFocusDownId = firstRow.delete?.id ?: firstRow.primary.id
 
@@ -396,6 +462,13 @@ class SettingsActivity : Activity() {
         MirrorValidationError.NOT_FOUND -> R.string.settings_error_not_found
     }
 
+    private fun showStatusBanner(message: String) {
+        statusHandler.removeCallbacks(hideStatusRunnable)
+        settingsStatusBanner.text = message
+        settingsStatusBanner.visibility = View.VISIBLE
+        statusHandler.postDelayed(hideStatusRunnable, STATUS_BANNER_DURATION_MS)
+    }
+
     private fun hideKeyboard() {
         try {
             val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
@@ -424,4 +497,8 @@ class SettingsActivity : Activity() {
         val edit: Button?,
         val delete: Button?
     )
+
+    companion object {
+        private const val STATUS_BANNER_DURATION_MS = 3_500L
+    }
 }

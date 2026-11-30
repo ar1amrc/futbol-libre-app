@@ -42,6 +42,7 @@ import com.futbolencasa.tv.domain.DesktopUserAgent
 import com.futbolencasa.tv.domain.FullscreenTriggerResult
 import com.futbolencasa.tv.domain.RemoteKeyMapper
 import com.futbolencasa.tv.domain.RequestFilter
+import com.futbolencasa.tv.domain.UpdateChecker
 import com.futbolencasa.tv.domain.UrlValidator
 import com.futbolencasa.tv.domain.ViewerKeyState
 import com.futbolencasa.tv.domain.model.RemoteAction
@@ -78,6 +79,7 @@ class MainActivity : Activity() {
     private lateinit var requestFilter: RequestFilter
     private lateinit var tvWebViewClient: TvWebViewClient
     private lateinit var tvWebChromeClient: TvWebChromeClient
+    private lateinit var updateFlowController: UpdateFlowController
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val hideExitHintRunnable = Runnable { exitHintBanner.visibility = View.GONE }
@@ -114,15 +116,48 @@ class MainActivity : Activity() {
         activeMirrorUrl = mirrorRepository.getActiveMirror().url
 
         bindViews()
+        updateFlowController = UpdateFlowController(
+            activity = this,
+            rootView = findViewById(android.R.id.content),
+            onVisibilityChanged = { visible ->
+                if (visible) {
+                    hideExitHint()
+                    hideCursorVisually()
+                    cancelPendingAutoFullscreen()
+                    updateWebViewFocusability()
+                } else {
+                    updateWebViewFocusability()
+                    hideSystemBars()
+                    when {
+                        quickMenuOverlay.visibility == View.VISIBLE ->
+                            menuReloadButton.post { menuReloadButton.requestFocus() }
+                        errorOverlay.visibility == View.VISIBLE ->
+                            retryButton.post { retryButton.requestFocus() }
+                        else -> webView.requestFocus()
+                    }
+                }
+            },
+            canShowAutoPrompt = {
+                UpdateChecker.shouldShowAutoPrompt(
+                    isFullscreenVideo = tvWebChromeClient.isFullscreenActive,
+                    isMenuOpen = quickMenuOverlay.visibility == View.VISIBLE,
+                    isErrorVisible = errorOverlay.visibility == View.VISIBLE,
+                    isSettingsOpen = pendingSettingsReturn,
+                    isDismissedThisSession = false
+                )
+            }
+        )
         configureWebView()
         bindActions()
         loadSecureUrl(activeMirrorUrl)
+        updateFlowController.checkForUpdates(isManual = false)
     }
 
     override fun onResume() {
         super.onResume()
         hideSystemBars()
         webView.onResume()
+        updateFlowController.onResume()
         if (pendingSettingsReturn) {
             pendingSettingsReturn = false
             requestFilter.updateAllowedMirrorHosts(mirrorRepository.getAllowedHosts())
@@ -142,6 +177,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        updateFlowController.destroy()
         mainHandler.removeCallbacks(hideExitHintRunnable)
         mainHandler.removeCallbacks(hideCursorRunnable)
         cancelPendingAutoFullscreen()
@@ -166,6 +202,20 @@ class MainActivity : Activity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (updateFlowController.isOverlayVisible) {
+            if (event.keyCode == KeyEvent.KEYCODE_BACK) {
+                if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                    if (updateFlowController.handleBackPressed()) {
+                        consumedKeyCodes.add(event.keyCode)
+                        return true
+                    }
+                } else if (event.action == KeyEvent.ACTION_UP && consumedKeyCodes.remove(event.keyCode)) {
+                    return true
+                }
+            }
+            return super.dispatchKeyEvent(event)
+        }
+
         if (event.action == KeyEvent.ACTION_DOWN) {
             val remoteKey = KeyEventAdapter.fromKeyCode(event.keyCode)
             val isDirectionalKey = remoteKey == RemoteKey.UP ||
@@ -563,7 +613,8 @@ class MainActivity : Activity() {
     private fun updateWebViewFocusability() {
         val blocked = quickMenuOverlay.visibility == View.VISIBLE ||
             errorOverlay.visibility == View.VISIBLE ||
-            fullscreenContainer.visibility == View.VISIBLE
+            fullscreenContainer.visibility == View.VISIBLE ||
+            updateFlowController.isOverlayVisible
         if (blocked) {
             webView.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
             webView.isFocusable = false
