@@ -2,8 +2,8 @@
 Memoria dinámica entre sesiones. Máximo ~50 líneas: resume o elimina lo que ya no aporte.
 
 ## Estado actual
-- Fase: Fase 2 en curso — Spec `007-nuevo-icono` completada (`0.7.0`) y verificada en Fire TV.
-- Release actual: `0.7.0` (`CHANGELOG.md`, `docs/roadmap.md`, `README.md` y `specs/001..007` al día).
+- Fase: Fase 2 en curso — Spec `008-ci-github-actions` implementada (tareas 1-4), pendiente configuración de secretos y verificación en GitHub Actions.
+- Release actual: `0.7.0` (`0.8.0` lista para probar en CI/Releases).
 
 ## Decisiones (y por qué)
 - **Enfoque WebView envoltorio**: abre la web a pantalla completa con mando y bloqueo; se descartó app con UI propia + scraping por fragilidad.
@@ -25,4 +25,5 @@ Memoria dinámica entre sesiones. Máximo ~50 líneas: resume o elimina lo que y
 - En Fire OS 8 el launcher ignora `android:banner` en apps instaladas por sideload y centra `android:icon` en la tarjeta; mantener igualmente `banner.png` (`320×180`) para Android TV / Google TV.
 
 ## Próximos pasos
-- Siguiente spec de Fase 2: `008-ci-github-actions` (CI de APK y GitHub Releases), seguida de `009-auto-actualizacion-github`, `010-lista-bloqueo-actualizable` y `011-compatibilidad-android-tv`.
+- Aprobación de `specs/008-ci-github-actions/plan.md` + `tasks.md` → implementación (tareas 1-4) → configuración de secretos y prueba real en GitHub Actions → cierre y `git push`.
+- Siguientes en Fase 2: `009-auto-actualizacion-github`, `010-lista-bloqueo-actualizable` y `011-compatibilidad-android-tv`.
