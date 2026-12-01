@@ -25,9 +25,10 @@
 | `010-lista-bloqueo-actualizable` | Lista de dominios de bloqueo actualizable de forma remota o manual desde ajustes | Fase 1, `003-bloqueo-anuncios` | `Completado` |
 | `011-compatibilidad-android-tv` | Compatibilidad total con otros Android TV / Google TV y TV Boxes (mandos genéricos sin botones dedicados, `WebView` estándar y launchers TV), manteniendo Fire TV como foco principal | Fase 1 | `Completado` |
 
-## Fase 3: Mejora constante
+## Fase 3: Mejora constante (`En curso`)
 | ID futura spec | Objetivo breve | Dependencias | Estado |
 | :--- | :--- | :--- | :--- |
+| `012-tunel-warp-wireguard` | Túnel WireGuard (Cloudflare WARP) integrado en la app con *split-tunneling*, auto-registro en 1 clic, importación `.conf` y rotación de puertos | `002-visor-web-tv`, `006-direcciones-alternativas` | `Completado` |
 | — | Marcadores o canales favoritos de acceso rápido desde el menú rápido `☰` | Fase 1 | `Propuesta` |
 | — | Ajuste de velocidad, tamaño y color del puntero virtual en el menú de ajustes | `004-cursor-mando` | `Propuesta` |
 | — | Comprobación automática de disponibilidad de URLs al arrancar con salto inteligente a alternativa funcional | `006-direcciones-alternativas` | `Propuesta` |

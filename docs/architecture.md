@@ -176,12 +176,14 @@ sequenceDiagram
 2. **Errores de red / caída de espejo**: `onReceivedError` y `onReceivedHttpError` en el frame principal muestran una capa de error en español con las opciones **Reintentar** y **Probar otra dirección** (`MirrorSelector.next`).
 
 ## 6. Integraciones Externas
-- Únicamente las webs de los espejos configurados y los reproductores que estas incrustan.
-- No existe backend propio, API externa ni sistema de analítica o telemetría.
+- Webs de los espejos configurados y los reproductores que estas incrustan.
+- API pública de GitHub Releases (`github.com` / `api.github.com` / `raw.githubusercontent.com`) para comprobación de actualizaciones (`009`) y lista de bloqueo remota (`010`).
+- Registro gratuito de Cloudflare WARP (`api.cloudflareclient.com`, enviando solo la clave pública local) y túnel WireGuard oficial (`com.wireguard.android:tunnel`, [ADR-004](adr/004-tunel-wireguard-warp.md)) gestionado por `WarpTunnelController` (`012`), más la pantalla TV `WarpSettingsActivity` y `WireGuardConfigCodec` en `domain`.
+- No existe backend propio ni sistema de analítica o telemetría.
 
 ## 7. Configuración de Plataforma
 - **SDK**: `minSdk = 28`, `compileSdk = 35`, `targetSdk = 35`.
-- **Permisos**: únicamente `android.permission.INTERNET`.
+- **Permisos**: `INTERNET`, `ACCESS_NETWORK_STATE`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE`, `REQUEST_INSTALL_PACKAGES` y servicio VPN `GoBackend$VpnService` (`BIND_VPN_SERVICE` / `specialUse` con *split-tunneling* exclusivo de `com.futbolencasa.tv`).
 - **Manifiesto TV**: `android.software.leanback` (`required="false"`), `android.hardware.touchscreen` (`required="false"`), filtros `LEANBACK_LAUNCHER` y `LAUNCHER`, `android:banner` (`320x180`), orientación `sensorLandscape`, tema sin barra de acción y modo inmersivo.
 - **Seguridad de red**: `network_security_config.xml` con `cleartextTrafficPermitted="false"`.
 - **Configuración `WebView`**: `javaScriptEnabled = true`, `domStorageEnabled = true`, `mediaPlaybackRequiresUserGesture = false`, `allowFileAccess = false`, sin `addJavascriptInterface`.

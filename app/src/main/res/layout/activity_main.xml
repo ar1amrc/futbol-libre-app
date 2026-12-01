@@ -121,6 +121,24 @@
 
         </LinearLayout>
 
+        <Button
+            android:id="@+id/errorWarpButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/tv_button_bg"
+            android:minWidth="280dp"
+            android:minHeight="56dp"
+            android:nextFocusDown="@+id/errorWarpButton"
+            android:nextFocusLeft="@+id/errorWarpButton"
+            android:nextFocusRight="@+id/errorWarpButton"
+            android:nextFocusUp="@+id/errorNextMirrorButton"
+            android:paddingHorizontal="24dp"
+            android:text="@string/action_enable_warp"
+            android:textAllCaps="false"
+            android:textColor="@color/text_primary"
+            android:textSize="21sp" />
+
     </LinearLayout>
 
     <FrameLayout
@@ -143,7 +161,8 @@
                 android:layout_height="wrap_content"
                 android:background="@drawable/tv_panel_bg"
                 android:orientation="vertical"
-                android:padding="20dp">
+                android:paddingHorizontal="20dp"
+                android:paddingVertical="16dp">
 
                 <TextView
                     android:layout_width="match_parent"
@@ -152,25 +171,25 @@
                     android:gravity="center"
                     android:text="@string/menu_title"
                     android:textColor="@color/text_primary"
-                    android:textSize="24sp"
+                    android:textSize="22sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/menuShortcutHint"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="10dp"
+                    android:layout_marginBottom="8dp"
                     android:gravity="center"
                     android:text="@string/menu_shortcut_hint"
                     android:textColor="@color/text_secondary"
-                    android:textSize="14sp" />
+                    android:textSize="13sp" />
 
                 <Button
                     android:id="@+id/menuReloadButton"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:background="@drawable/tv_button_bg"
-                    android:minHeight="46dp"
+                    android:minHeight="42dp"
                     android:nextFocusDown="@+id/menuHomeButton"
                     android:nextFocusLeft="@+id/menuReloadButton"
                     android:nextFocusRight="@+id/menuReloadButton"
@@ -179,15 +198,15 @@
                     android:text="@string/menu_reload"
                     android:textAllCaps="false"
                     android:textColor="@color/text_primary"
-                    android:textSize="19sp" />
+                    android:textSize="18sp" />
 
                 <Button
                     android:id="@+id/menuHomeButton"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="6dp"
                     android:background="@drawable/tv_button_bg"
-                    android:minHeight="46dp"
+                    android:minHeight="42dp"
                     android:nextFocusDown="@+id/menuSettingsButton"
                     android:nextFocusLeft="@+id/menuHomeButton"
                     android:nextFocusRight="@+id/menuHomeButton"
@@ -196,15 +215,15 @@
                     android:text="@string/menu_home"
                     android:textAllCaps="false"
                     android:textColor="@color/text_primary"
-                    android:textSize="19sp" />
+                    android:textSize="18sp" />
 
                 <Button
                     android:id="@+id/menuSettingsButton"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="6dp"
                     android:background="@drawable/tv_button_bg"
-                    android:minHeight="46dp"
+                    android:minHeight="42dp"
                     android:nextFocusDown="@+id/menuFullscreenNowButton"
                     android:nextFocusLeft="@+id/menuSettingsButton"
                     android:nextFocusRight="@+id/menuSettingsButton"
@@ -213,15 +232,15 @@
                     android:text="@string/menu_settings"
                     android:textAllCaps="false"
                     android:textColor="@color/text_primary"
-                    android:textSize="19sp" />
+                    android:textSize="18sp" />
 
                 <Button
                     android:id="@+id/menuFullscreenNowButton"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="6dp"
                     android:background="@drawable/tv_button_bg"
-                    android:minHeight="46dp"
+                    android:minHeight="42dp"
                     android:nextFocusDown="@+id/menuAutoFullscreenButton"
                     android:nextFocusLeft="@+id/menuFullscreenNowButton"
                     android:nextFocusRight="@+id/menuFullscreenNowButton"
@@ -230,15 +249,15 @@
                     android:text="@string/menu_fullscreen_now"
                     android:textAllCaps="false"
                     android:textColor="@color/text_primary"
-                    android:textSize="19sp" />
+                    android:textSize="18sp" />
 
                 <Button
                     android:id="@+id/menuAutoFullscreenButton"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="6dp"
                     android:background="@drawable/tv_button_bg"
-                    android:minHeight="46dp"
+                    android:minHeight="42dp"
                     android:nextFocusDown="@+id/menuCursorButton"
                     android:nextFocusLeft="@+id/menuAutoFullscreenButton"
                     android:nextFocusRight="@+id/menuAutoFullscreenButton"
@@ -247,15 +266,15 @@
                     android:text="@string/menu_auto_fullscreen_on"
                     android:textAllCaps="false"
                     android:textColor="@color/text_primary"
-                    android:textSize="19sp" />
+                    android:textSize="18sp" />
 
                 <Button
                     android:id="@+id/menuCursorButton"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="6dp"
                     android:background="@drawable/tv_button_bg"
-                    android:minHeight="46dp"
+                    android:minHeight="42dp"
                     android:nextFocusDown="@+id/menuAdBlockButton"
                     android:nextFocusLeft="@+id/menuCursorButton"
                     android:nextFocusRight="@+id/menuCursorButton"
@@ -264,16 +283,16 @@
                     android:text="@string/menu_cursor_off"
                     android:textAllCaps="false"
                     android:textColor="@color/text_primary"
-                    android:textSize="19sp" />
+                    android:textSize="18sp" />
 
                 <Button
                     android:id="@+id/menuAdBlockButton"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="6dp"
                     android:background="@drawable/tv_button_bg"
-                    android:minHeight="46dp"
-                    android:nextFocusDown="@+id/menuExitButton"
+                    android:minHeight="42dp"
+                    android:nextFocusDown="@+id/menuWarpButton"
                     android:nextFocusLeft="@+id/menuAdBlockButton"
                     android:nextFocusRight="@+id/menuAdBlockButton"
                     android:nextFocusUp="@+id/menuCursorButton"
@@ -281,24 +300,41 @@
                     android:text="@string/menu_adblock_on"
                     android:textAllCaps="false"
                     android:textColor="@color/text_primary"
-                    android:textSize="19sp" />
+                    android:textSize="18sp" />
+
+                <Button
+                    android:id="@+id/menuWarpButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/tv_button_bg"
+                    android:minHeight="42dp"
+                    android:nextFocusDown="@+id/menuExitButton"
+                    android:nextFocusLeft="@+id/menuWarpButton"
+                    android:nextFocusRight="@+id/menuWarpButton"
+                    android:nextFocusUp="@+id/menuAdBlockButton"
+                    android:paddingHorizontal="20dp"
+                    android:text="@string/menu_warp_off"
+                    android:textAllCaps="false"
+                    android:textColor="@color/text_primary"
+                    android:textSize="18sp" />
 
                 <Button
                     android:id="@+id/menuExitButton"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="6dp"
                     android:background="@drawable/tv_button_bg"
-                    android:minHeight="46dp"
+                    android:minHeight="42dp"
                     android:nextFocusDown="@+id/menuReloadButton"
                     android:nextFocusLeft="@+id/menuExitButton"
                     android:nextFocusRight="@+id/menuExitButton"
-                    android:nextFocusUp="@+id/menuAdBlockButton"
+                    android:nextFocusUp="@+id/menuWarpButton"
                     android:paddingHorizontal="20dp"
                     android:text="@string/menu_exit"
                     android:textAllCaps="false"
                     android:textColor="@color/text_primary"
-                    android:textSize="19sp" />
+                    android:textSize="18sp" />
 
             </LinearLayout>
 

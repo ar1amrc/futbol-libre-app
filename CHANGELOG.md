@@ -2,6 +2,18 @@
 
 Todos los cambios relevantes de **Fútbol en Casa** se documentan en este archivo siguiendo el formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.1.0] - 2026-12-01 — Túnel WireGuard (Cloudflare WARP) integrado
+
+### Añadido
+- Integración del motor oficial `com.wireguard.android:tunnel:1.0.20260102` + `coreLibraryDesugaring` ([ADR-004](docs/adr/004-tunel-wireguard-warp.md) y actualización de [constitution.md](docs/constitution.md)) sobre `VpnService` (`GoBackend$VpnService` con `foregroundServiceType="specialUse"`).
+- Lógica pura en `domain/model/WarpProfile.kt` y `domain/WireGuardConfigCodec.kt` (`WireGuardConfigCodecTest`) para validación de claves Base64 de 32 bytes, endpoints Anycast/personalizados, parseo de `.conf` y generación con *split-tunneling* exclusivo (`IncludedApplications = com.futbolencasa.tv`).
+- Persistencia defensiva local (`data/WarpRepository.kt`, sin secretos en repositorio ni logs), auto-registro gratuito en Cloudflare WARP (`data/WarpRegistrationClient.kt`) y controlador singleton `data/WarpTunnelController.kt`.
+- Pantalla TV `"Túnel WARP (VPN)"` (`ui/WarpSettingsActivity.kt`, `activity_warp_settings.xml`) accesible desde `"Direcciones y ajustes"` con presets Anycast (`2408`, `500`, `1701`, `4500`, `162.159.193.1:2408`, `engage.cloudflareclient.com:2408`), endpoint personalizado, auto-registro en 1 clic, importador `.conf` y borrado de credenciales.
+- Interruptor `"Túnel WARP"` en el menú rápido `☰`, botón `"Activar túnel WARP"` en la pantalla de error, memoria del último estado al abrir y apagado limpio al salir de la app (`MainActivity`).
+
+### Cambiado
+- Versión actualizada a **`1.1.0`** (`versionCode = 7`) en `app/build.gradle.kts`.
+
 ## [1.0.0] - 2026-12-01 — Compatibilidad con Android TV / Google TV y TV Boxes (Fase 2 completa)
 
 ### Añadido

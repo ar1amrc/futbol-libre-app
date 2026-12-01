@@ -30,7 +30,7 @@
 - **Lenguaje**: Kotlin.
 - **Plataforma y Build**: Android SDK nativo con Gradle (Kotlin DSL), `minSdk = 28` (Android 9), `compileSdk = 35` y `targetSdk = 35` (Android 15).
 - **Motor web**: `android.webkit.WebView` del sistema (en Fire OS utiliza Amazon WebView basado en Chromium).
-- **UI y dependencias**: AndroidX básico únicamente. Se descartan Leanback y Compose for TV para evitar dependencias y complejidad innecesarias.
+- **UI y dependencias**: AndroidX básico únicamente (`core-ktx`) y la librería oficial de túnel WireGuard (`com.wireguard.android:tunnel` + `coreLibraryDesugaring`, autorizada mediante [ADR-004](adr/004-tunel-wireguard-warp.md) para sortear bloqueos por IP con *split-tunneling*). Se descartan Leanback, Compose for TV y librerías de terceros no esenciales.
 - **Persistencia local**: `SharedPreferences` para las direcciones y ajustes del visor.
 - **Testing**: JUnit para pruebas unitarias de toda la lógica pura.
 - **Compilación y firma**: compilación local con Android Studio / CLI de Android (`.\gradlew.bat assembleDebug` y `assembleRelease`). El keystore de firma reside fuera del repositorio.

@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.graphics.Color
 import android.graphics.Typeface
+import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -40,6 +41,11 @@ import com.futbolencasa.tv.R
 import com.futbolencasa.tv.data.BlocklistRepository
 import com.futbolencasa.tv.data.MirrorRepository
 import com.futbolencasa.tv.data.RemoteSyncResult
+import com.futbolencasa.tv.data.WarpConnectResult
+import com.futbolencasa.tv.data.WarpRegistrationClient
+import com.futbolencasa.tv.data.WarpRegistrationResult
+import com.futbolencasa.tv.data.WarpRepository
+import com.futbolencasa.tv.data.WarpTunnelController
 import com.futbolencasa.tv.domain.AutoFullscreenPolicy
 import com.futbolencasa.tv.domain.AutoFullscreenState
 import com.futbolencasa.tv.domain.BackLongPressPolicy
@@ -59,6 +65,7 @@ import com.futbolencasa.tv.domain.UrlValidator
 import com.futbolencasa.tv.domain.ViewerKeyState
 import com.futbolencasa.tv.domain.model.RemoteAction
 import com.futbolencasa.tv.domain.model.RemoteKey
+import com.futbolencasa.tv.domain.model.WarpTunnelState
 import com.futbolencasa.tv.web.FullscreenScript
 import com.futbolencasa.tv.web.TvWebChromeClient
 import com.futbolencasa.tv.web.TvWebViewClient
@@ -78,6 +85,7 @@ class MainActivity : Activity() {
     private lateinit var retryButton: Button
     private lateinit var errorNextMirrorButton: Button
     private lateinit var errorHomeButton: Button
+    private lateinit var errorWarpButton: Button
     private lateinit var quickMenuOverlay: FrameLayout
     private lateinit var menuReloadButton: Button
     private lateinit var menuHomeButton: Button
@@ -86,11 +94,13 @@ class MainActivity : Activity() {
     private lateinit var menuAutoFullscreenButton: Button
     private lateinit var menuCursorButton: Button
     private lateinit var menuAdBlockButton: Button
+    private lateinit var menuWarpButton: Button
     private lateinit var menuExitButton: Button
     private lateinit var exitHintBanner: TextView
 
     private lateinit var mirrorRepository: MirrorRepository
     private lateinit var blocklistRepository: BlocklistRepository
+    private lateinit var warpRepository: WarpRepository
     private lateinit var requestFilter: RequestFilter
     private lateinit var tvWebViewClient: TvWebViewClient
     private lateinit var tvWebChromeClient: TvWebChromeClient
@@ -98,6 +108,8 @@ class MainActivity : Activity() {
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val blocklistSyncExecutor: ExecutorService = Executors.newSingleThreadExecutor()
+    private val warpRegistrationExecutor: ExecutorService = Executors.newSingleThreadExecutor()
+    private val warpRegistrationClient = WarpRegistrationClient()
     private val hideExitHintRunnable = Runnable { exitHintBanner.visibility = View.GONE }
     private val hideCursorRunnable = Runnable { cursorOverlay.visibility = View.GONE }
     private val autoFullscreenRunnable = Runnable { evaluateAutoFullscreen() }
@@ -110,8 +122,15 @@ class MainActivity : Activity() {
 
     @Volatile
     private var isAdBlockEnabled: Boolean = true
+    private var isWarpRegistering: Boolean = false
     private var isWebViewAvailable: Boolean = true
     private var backPressState: BackPressState = BackLongPressPolicy.reset()
+
+    private val warpStateListener: (WarpTunnelState) -> Unit = {
+        if (!isDestroyed && !isFinishing && isWebViewAvailable) {
+            updateWarpUiState()
+        }
+    }
     private var autoFullscreenState: AutoFullscreenState = AutoFullscreenState()
     private var isCursorEnabled: Boolean = false
     private var cursorState: CursorState = CursorController.center(0, 0)
@@ -144,6 +163,7 @@ class MainActivity : Activity() {
 
         mirrorRepository = MirrorRepository(this)
         blocklistRepository = BlocklistRepository(this)
+        warpRepository = WarpRepository(this)
         activeMirrorUrl = mirrorRepository.getActiveMirror().url
 
         bindViews()
@@ -181,9 +201,27 @@ class MainActivity : Activity() {
         )
         configureWebView()
         bindActions()
+        WarpTunnelController.addListener(warpStateListener)
+        WarpTunnelController.syncStateFromBackend()
+        updateWarpUiState()
         loadSecureUrl(activeMirrorUrl)
         updateFlowController.checkForUpdates(isManual = false)
         maybeAutoSyncBlocklist()
+        maybeAutoConnectWarp()
+    }
+
+    @Suppress("OVERRIDE_DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQ_VPN_PERMISSION && isWebViewAvailable) {
+            if (resultCode == RESULT_OK) {
+                connectOrRegisterWarpFromViewer()
+            } else {
+                warpRepository.setAutoConnectEnabled(false)
+                showTemporaryHint(R.string.warp_permission_denied)
+                updateWarpUiState()
+            }
+        }
     }
 
     override fun onResume() {
@@ -194,6 +232,8 @@ class MainActivity : Activity() {
         }
         webView.onResume()
         updateFlowController.onResume()
+        WarpTunnelController.syncStateFromBackend()
+        updateWarpUiState()
         if (pendingSettingsReturn) {
             pendingSettingsReturn = false
             val allowedHosts = mirrorRepository.getAllowedHosts()
@@ -219,7 +259,12 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         resetBackLongPressTracking()
+        WarpTunnelController.removeListener(warpStateListener)
         blocklistSyncExecutor.shutdownNow()
+        warpRegistrationExecutor.shutdownNow()
+        if (isFinishing) {
+            WarpTunnelController.disconnectOnAppExit(this)
+        }
         if (!isWebViewAvailable) {
             mainHandler.removeCallbacksAndMessages(null)
             super.onDestroy()
@@ -397,6 +442,7 @@ class MainActivity : Activity() {
         retryButton = findViewById(R.id.retryButton)
         errorNextMirrorButton = findViewById(R.id.errorNextMirrorButton)
         errorHomeButton = findViewById(R.id.errorHomeButton)
+        errorWarpButton = findViewById(R.id.errorWarpButton)
         quickMenuOverlay = findViewById(R.id.quickMenuOverlay)
         menuReloadButton = findViewById(R.id.menuReloadButton)
         menuHomeButton = findViewById(R.id.menuHomeButton)
@@ -405,6 +451,7 @@ class MainActivity : Activity() {
         menuAutoFullscreenButton = findViewById(R.id.menuAutoFullscreenButton)
         menuCursorButton = findViewById(R.id.menuCursorButton)
         menuAdBlockButton = findViewById(R.id.menuAdBlockButton)
+        menuWarpButton = findViewById(R.id.menuWarpButton)
         menuExitButton = findViewById(R.id.menuExitButton)
         exitHintBanner = findViewById(R.id.exitHintBanner)
 
@@ -520,6 +567,9 @@ class MainActivity : Activity() {
             activeMirrorUrl = mirrorRepository.getActiveMirror().url
             loadSecureUrl(activeMirrorUrl)
         }
+        errorWarpButton.setOnClickListener {
+            toggleWarpFromViewer()
+        }
         menuReloadButton.setOnClickListener {
             closeQuickMenu()
             reloadCurrentPage()
@@ -552,6 +602,10 @@ class MainActivity : Activity() {
             updateAdBlockButtonLabel()
             closeQuickMenu()
             reloadCurrentPage()
+        }
+        menuWarpButton.setOnClickListener {
+            closeQuickMenu()
+            toggleWarpFromViewer()
         }
         menuExitButton.setOnClickListener {
             hideExitHint()
@@ -682,6 +736,7 @@ class MainActivity : Activity() {
         updateAutoFullscreenButtonLabel()
         updateCursorButtonLabel()
         updateAdBlockButtonLabel()
+        updateWarpUiState()
         quickMenuOverlay.visibility = View.VISIBLE
         updateWebViewFocusability()
         menuReloadButton.post { menuReloadButton.requestFocus() }
@@ -743,6 +798,7 @@ class MainActivity : Activity() {
         }
         loadingBar.visibility = View.GONE
         webView.visibility = View.INVISIBLE
+        updateWarpUiState()
         errorOverlay.visibility = View.VISIBLE
         updateWebViewFocusability()
         retryButton.post { retryButton.requestFocus() }
@@ -990,11 +1046,160 @@ class MainActivity : Activity() {
         resources.displayMetrics
     ).toInt()
 
+    private fun updateWarpUiState() {
+        val state = WarpTunnelController.getState()
+        val labelRes = when {
+            isWarpRegistering || state == WarpTunnelState.CONNECTING -> R.string.menu_warp_connecting
+            state == WarpTunnelState.CONNECTED -> R.string.menu_warp_on
+            else -> R.string.menu_warp_off
+        }
+        menuWarpButton.setText(labelRes)
+
+        val showErrorWarp = !isWarpRegistering &&
+            state != WarpTunnelState.CONNECTED &&
+            state != WarpTunnelState.CONNECTING
+        errorWarpButton.visibility = if (showErrorWarp) View.VISIBLE else View.GONE
+        if (showErrorWarp) {
+            retryButton.nextFocusDownId = R.id.errorWarpButton
+            errorNextMirrorButton.nextFocusDownId = R.id.errorWarpButton
+            errorHomeButton.nextFocusDownId = R.id.errorWarpButton
+        } else {
+            retryButton.nextFocusDownId = R.id.retryButton
+            errorNextMirrorButton.nextFocusDownId = R.id.errorNextMirrorButton
+            errorHomeButton.nextFocusDownId = R.id.errorHomeButton
+        }
+    }
+
+    private fun toggleWarpFromViewer() {
+        if (isWarpRegistering) {
+            return
+        }
+        val state = WarpTunnelController.getState()
+        if (state == WarpTunnelState.CONNECTED || state == WarpTunnelState.CONNECTING) {
+            warpRepository.setAutoConnectEnabled(false)
+            WarpTunnelController.disconnect(this) {
+                if (!isDestroyed && !isFinishing && isWebViewAvailable) {
+                    updateWarpUiState()
+                    showTemporaryHint(R.string.warp_disconnected_hint)
+                    reloadCurrentPage()
+                }
+            }
+            return
+        }
+
+        val prepareIntent = try {
+            VpnService.prepare(this)
+        } catch (_: Exception) {
+            null
+        }
+        if (prepareIntent != null) {
+            try {
+                @Suppress("DEPRECATION")
+                startActivityForResult(prepareIntent, REQ_VPN_PERMISSION)
+            } catch (_: Exception) {
+                warpRepository.setAutoConnectEnabled(false)
+                showTemporaryHint(R.string.warp_permission_denied)
+            }
+            return
+        }
+
+        connectOrRegisterWarpFromViewer()
+    }
+
+    private fun connectOrRegisterWarpFromViewer() {
+        val existingProfile = warpRepository.getProfile()
+        if (existingProfile != null) {
+            connectWarpProfileFromViewer(existingProfile, reloadOnSuccess = true)
+            return
+        }
+
+        isWarpRegistering = true
+        updateWarpUiState()
+        showTemporaryHint(R.string.warp_registering)
+        warpRegistrationExecutor.execute {
+            val result = warpRegistrationClient.registerFreeWarpProfile()
+            mainHandler.post {
+                if (isDestroyed || isFinishing || !isWebViewAvailable) {
+                    return@post
+                }
+                isWarpRegistering = false
+                when (result) {
+                    is WarpRegistrationResult.Success -> {
+                        warpRepository.saveProfile(result.profile)
+                        connectWarpProfileFromViewer(result.profile, reloadOnSuccess = true)
+                    }
+                    WarpRegistrationResult.Failed -> {
+                        updateWarpUiState()
+                        showTemporaryHint(R.string.warp_register_failed)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun connectWarpProfileFromViewer(
+        profile: com.futbolencasa.tv.domain.model.WarpProfile,
+        reloadOnSuccess: Boolean
+    ) {
+        updateWarpUiState()
+        WarpTunnelController.connect(this, profile) { result ->
+            if (isDestroyed || isFinishing || !isWebViewAvailable) {
+                return@connect
+            }
+            when (result) {
+                WarpConnectResult.Connected -> {
+                    warpRepository.setAutoConnectEnabled(true)
+                    updateWarpUiState()
+                    showTemporaryHint(R.string.warp_connected_hint)
+                    if (reloadOnSuccess) {
+                        reloadCurrentPage()
+                    }
+                }
+                WarpConnectResult.PermissionRequired -> {
+                    warpRepository.setAutoConnectEnabled(false)
+                    updateWarpUiState()
+                    showTemporaryHint(R.string.warp_permission_denied)
+                }
+                WarpConnectResult.Failed -> {
+                    warpRepository.setAutoConnectEnabled(false)
+                    updateWarpUiState()
+                    showTemporaryHint(R.string.warp_connect_failed)
+                }
+            }
+        }
+    }
+
+    private fun maybeAutoConnectWarp() {
+        if (!warpRepository.isAutoConnectEnabled()) {
+            return
+        }
+        val profile = warpRepository.getProfile() ?: return
+        if (!WarpTunnelController.isVpnPermissionGranted(this)) {
+            return
+        }
+        if (WarpTunnelController.getState() == WarpTunnelState.CONNECTED) {
+            return
+        }
+        WarpTunnelController.connect(this, profile) { result ->
+            if (isDestroyed || isFinishing || !isWebViewAvailable) {
+                return@connect
+            }
+            updateWarpUiState()
+            if (result == WarpConnectResult.Connected && errorOverlay.visibility == View.VISIBLE) {
+                reloadCurrentPage()
+            }
+        }
+    }
+
     private fun hideSystemBars() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         val controller = WindowInsetsControllerCompat(window, window.decorView)
         controller.hide(WindowInsetsCompat.Type.systemBars())
         controller.systemBarsBehavior =
             WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+    }
+
+    companion object {
+        private const val REQ_VPN_PERMISSION = 4012
     }
 }

@@ -1,0 +1,477 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/background">
+
+    <LinearLayout
+        android:id="@+id/warpContentContainer"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingHorizontal="40dp"
+        android:paddingVertical="28dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="14dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:paddingEnd="16dp">
+
+                <TextView
+                    android:id="@+id/warpTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/warp_title"
+                    android:textColor="@color/text_primary"
+                    android:textSize="26sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/warpSummary"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:ellipsize="end"
+                    android:maxLines="2"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="17sp" />
+
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/warpBackButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/tv_button_bg"
+                android:minHeight="48dp"
+                android:nextFocusDown="@+id/warpClearButton"
+                android:nextFocusLeft="@+id/warpBackButton"
+                android:nextFocusRight="@+id/warpBackButton"
+                android:nextFocusUp="@+id/warpBackButton"
+                android:paddingHorizontal="18dp"
+                android:text="@string/warp_back"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                android:textSize="17sp" />
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/warpToggleButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/tv_button_bg"
+                android:minHeight="48dp"
+                android:nextFocusLeft="@+id/warpToggleButton"
+                android:nextFocusRight="@+id/warpGenerateButton"
+                android:nextFocusUp="@+id/warpBackButton"
+                android:paddingHorizontal="14dp"
+                android:text="@string/warp_action_connect"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                android:textSize="17sp" />
+
+            <Button
+                android:id="@+id/warpGenerateButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:background="@drawable/tv_button_bg"
+                android:minHeight="48dp"
+                android:nextFocusLeft="@+id/warpToggleButton"
+                android:nextFocusRight="@+id/warpImportButton"
+                android:nextFocusUp="@+id/warpBackButton"
+                android:paddingHorizontal="14dp"
+                android:text="@string/warp_action_generate"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                android:textSize="17sp" />
+
+            <Button
+                android:id="@+id/warpImportButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:background="@drawable/tv_button_bg"
+                android:minHeight="48dp"
+                android:nextFocusLeft="@+id/warpGenerateButton"
+                android:nextFocusRight="@+id/warpClearButton"
+                android:nextFocusUp="@+id/warpBackButton"
+                android:paddingHorizontal="14dp"
+                android:text="@string/warp_action_import"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                android:textSize="17sp" />
+
+            <Button
+                android:id="@+id/warpClearButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:background="@drawable/tv_button_danger_bg"
+                android:minHeight="48dp"
+                android:nextFocusLeft="@+id/warpImportButton"
+                android:nextFocusRight="@+id/warpClearButton"
+                android:nextFocusUp="@+id/warpBackButton"
+                android:paddingHorizontal="14dp"
+                android:text="@string/warp_action_clear"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                android:textSize="17sp" />
+
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/warpEndpointsTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="10dp"
+            android:text="@string/warp_endpoints_title"
+            android:textColor="@color/text_secondary"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+
+        <ScrollView
+            android:id="@+id/warpEndpointsScrollView"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:fadeScrollbars="false">
+
+            <LinearLayout
+                android:id="@+id/warpEndpointsContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+        </ScrollView>
+
+    </LinearLayout>
+
+    <FrameLayout
+        android:id="@+id/endpointEditorOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/scrim_dark"
+        android:clickable="true"
+        android:focusable="false"
+        android:visibility="gone">
+
+        <ScrollView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:fadeScrollbars="false">
+
+            <LinearLayout
+                android:layout_width="640dp"
+                android:layout_height="wrap_content"
+                android:background="@drawable/tv_panel_bg"
+                android:orientation="vertical"
+                android:padding="24dp">
+
+                <TextView
+                    android:id="@+id/endpointEditorTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:labelFor="@+id/endpointInput"
+                    android:text="@string/warp_endpoint_editor_title"
+                    android:textColor="@color/text_primary"
+                    android:textSize="24sp"
+                    android:textStyle="bold" />
+
+                <EditText
+                    android:id="@+id/endpointInput"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/tv_input_bg"
+                    android:hint="@string/warp_endpoint_hint"
+                    android:imeOptions="actionDone"
+                    android:importantForAutofill="no"
+                    android:inputType="textUri"
+                    android:minHeight="54dp"
+                    android:nextFocusDown="@+id/endpointSaveButton"
+                    android:nextFocusLeft="@+id/endpointInput"
+                    android:nextFocusRight="@+id/endpointInput"
+                    android:nextFocusUp="@+id/endpointInput"
+                    android:paddingHorizontal="16dp"
+                    android:singleLine="true"
+                    android:textColor="@color/text_primary"
+                    android:textColorHint="@color/text_secondary"
+                    android:textSize="19sp" />
+
+                <TextView
+                    android:id="@+id/endpointErrorText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:textColor="@color/text_error"
+                    android:textSize="18sp"
+                    android:visibility="gone" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/endpointSaveButton"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:background="@drawable/tv_button_bg"
+                        android:minHeight="52dp"
+                        android:nextFocusDown="@+id/endpointSaveButton"
+                        android:nextFocusLeft="@+id/endpointSaveButton"
+                        android:nextFocusRight="@+id/endpointCancelButton"
+                        android:nextFocusUp="@+id/endpointInput"
+                        android:text="@string/settings_save"
+                        android:textAllCaps="false"
+                        android:textColor="@color/text_primary"
+                        android:textSize="20sp" />
+
+                    <Button
+                        android:id="@+id/endpointCancelButton"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="16dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/tv_button_bg"
+                        android:minHeight="52dp"
+                        android:nextFocusDown="@+id/endpointCancelButton"
+                        android:nextFocusLeft="@+id/endpointSaveButton"
+                        android:nextFocusRight="@+id/endpointCancelButton"
+                        android:nextFocusUp="@+id/endpointInput"
+                        android:text="@string/settings_cancel"
+                        android:textAllCaps="false"
+                        android:textColor="@color/text_primary"
+                        android:textSize="20sp" />
+
+                </LinearLayout>
+
+            </LinearLayout>
+
+        </ScrollView>
+
+    </FrameLayout>
+
+    <FrameLayout
+        android:id="@+id/importConfOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/scrim_dark"
+        android:clickable="true"
+        android:focusable="false"
+        android:visibility="gone">
+
+        <ScrollView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:fadeScrollbars="false">
+
+            <LinearLayout
+                android:layout_width="700dp"
+                android:layout_height="wrap_content"
+                android:background="@drawable/tv_panel_bg"
+                android:orientation="vertical"
+                android:padding="24dp">
+
+                <TextView
+                    android:id="@+id/importConfTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:labelFor="@+id/importConfInput"
+                    android:text="@string/warp_import_title"
+                    android:textColor="@color/text_primary"
+                    android:textSize="23sp"
+                    android:textStyle="bold" />
+
+                <EditText
+                    android:id="@+id/importConfInput"
+                    android:layout_width="match_parent"
+                    android:layout_height="190dp"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/tv_input_bg"
+                    android:gravity="top|start"
+                    android:hint="@string/warp_import_hint"
+                    android:importantForAutofill="no"
+                    android:inputType="textMultiLine|textNoSuggestions"
+                    android:nextFocusDown="@+id/importConfSaveButton"
+                    android:nextFocusLeft="@+id/importConfInput"
+                    android:nextFocusRight="@+id/importConfInput"
+                    android:nextFocusUp="@+id/importConfInput"
+                    android:padding="14dp"
+                    android:scrollbars="vertical"
+                    android:textColor="@color/text_primary"
+                    android:textColorHint="@color/text_secondary"
+                    android:textSize="16sp" />
+
+                <TextView
+                    android:id="@+id/importConfErrorText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:textColor="@color/text_error"
+                    android:textSize="17sp"
+                    android:visibility="gone" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/importConfSaveButton"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:background="@drawable/tv_button_bg"
+                        android:minHeight="50dp"
+                        android:nextFocusDown="@+id/importConfSaveButton"
+                        android:nextFocusLeft="@+id/importConfSaveButton"
+                        android:nextFocusRight="@+id/importConfCancelButton"
+                        android:nextFocusUp="@+id/importConfInput"
+                        android:text="@string/settings_save"
+                        android:textAllCaps="false"
+                        android:textColor="@color/text_primary"
+                        android:textSize="19sp" />
+
+                    <Button
+                        android:id="@+id/importConfCancelButton"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="16dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/tv_button_bg"
+                        android:minHeight="50dp"
+                        android:nextFocusDown="@+id/importConfCancelButton"
+                        android:nextFocusLeft="@+id/importConfSaveButton"
+                        android:nextFocusRight="@+id/importConfCancelButton"
+                        android:nextFocusUp="@+id/importConfInput"
+                        android:text="@string/settings_cancel"
+                        android:textAllCaps="false"
+                        android:textColor="@color/text_primary"
+                        android:textSize="19sp" />
+
+                </LinearLayout>
+
+            </LinearLayout>
+
+        </ScrollView>
+
+    </FrameLayout>
+
+    <FrameLayout
+        android:id="@+id/clearConfirmOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/scrim_dark"
+        android:clickable="true"
+        android:focusable="false"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="600dp"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:background="@drawable/tv_panel_bg"
+            android:orientation="vertical"
+            android:padding="24dp">
+
+            <TextView
+                android:id="@+id/clearConfirmTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/warp_clear_title"
+                android:textColor="@color/text_primary"
+                android:textSize="24sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/clearConfirmMessage"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/warp_clear_message"
+                android:textColor="@color/text_secondary"
+                android:textSize="19sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/clearConfirmButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="@drawable/tv_button_danger_bg"
+                    android:minHeight="52dp"
+                    android:nextFocusDown="@+id/clearConfirmButton"
+                    android:nextFocusLeft="@+id/clearConfirmButton"
+                    android:nextFocusRight="@+id/clearCancelButton"
+                    android:nextFocusUp="@+id/clearConfirmButton"
+                    android:text="@string/warp_clear_confirm"
+                    android:textAllCaps="false"
+                    android:textColor="@color/text_primary"
+                    android:textSize="20sp" />
+
+                <Button
+                    android:id="@+id/clearCancelButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="16dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/tv_button_bg"
+                    android:minHeight="52dp"
+                    android:nextFocusDown="@+id/clearCancelButton"
+                    android:nextFocusLeft="@+id/clearConfirmButton"
+                    android:nextFocusRight="@+id/clearCancelButton"
+                    android:nextFocusUp="@+id/clearCancelButton"
+                    android:text="@string/settings_cancel"
+                    android:textAllCaps="false"
+                    android:textColor="@color/text_primary"
+                    android:textSize="20sp" />
+
+            </LinearLayout>
+
+        </LinearLayout>
+
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/warpStatusBanner"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="36dp"
+        android:background="@drawable/tv_hint_bg"
+        android:paddingHorizontal="28dp"
+        android:paddingVertical="14dp"
+        android:textColor="@color/text_primary"
+        android:textSize="22sp"
+        android:visibility="gone" />
+
+</FrameLayout>

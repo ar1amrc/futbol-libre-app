@@ -39,6 +39,7 @@ class SettingsActivity : Activity() {
     private lateinit var settingsSubtitle: TextView
     private lateinit var checkUpdatesButton: Button
     private lateinit var blocklistButton: Button
+    private lateinit var warpSettingsButton: Button
     private lateinit var addMirrorButton: Button
     private lateinit var backToViewerButton: Button
     private lateinit var mirrorListContainer: LinearLayout
@@ -157,6 +158,7 @@ class SettingsActivity : Activity() {
         settingsSubtitle = findViewById(R.id.settingsSubtitle)
         checkUpdatesButton = findViewById(R.id.checkUpdatesButton)
         blocklistButton = findViewById(R.id.blocklistButton)
+        warpSettingsButton = findViewById(R.id.warpSettingsButton)
         addMirrorButton = findViewById(R.id.addMirrorButton)
         backToViewerButton = findViewById(R.id.backToViewerButton)
         mirrorListContainer = findViewById(R.id.mirrorListContainer)
@@ -182,6 +184,9 @@ class SettingsActivity : Activity() {
         }
         blocklistButton.setOnClickListener {
             startActivity(Intent(this, BlocklistActivity::class.java))
+        }
+        warpSettingsButton.setOnClickListener {
+            startActivity(Intent(this, WarpSettingsActivity::class.java))
         }
         addMirrorButton.setOnClickListener {
             openEditor(originalUrl = null)
@@ -336,6 +341,7 @@ class SettingsActivity : Activity() {
     private fun wireFocusNavigation(rows: List<MirrorRow>) {
         if (rows.isEmpty()) {
             checkUpdatesButton.nextFocusDownId = checkUpdatesButton.id
+            warpSettingsButton.nextFocusDownId = warpSettingsButton.id
             blocklistButton.nextFocusDownId = blocklistButton.id
             addMirrorButton.nextFocusDownId = addMirrorButton.id
             backToViewerButton.nextFocusDownId = checkUpdatesButton.id
@@ -343,6 +349,7 @@ class SettingsActivity : Activity() {
         }
         val firstRow = rows.first()
         checkUpdatesButton.nextFocusDownId = firstRow.primary.id
+        warpSettingsButton.nextFocusDownId = firstRow.primary.id
         blocklistButton.nextFocusDownId = firstRow.primary.id
         addMirrorButton.nextFocusDownId = firstRow.primary.id
         backToViewerButton.nextFocusDownId = checkUpdatesButton.id

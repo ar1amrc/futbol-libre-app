@@ -2,8 +2,8 @@
 Memoria dinámica entre sesiones. Máximo ~50 líneas: resume o elimina lo que ya no aporte.
 
 ## Estado actual
-- Fase: Fase 2 completada — Versión **`1.0.0`** (`versionCode = 6`), Spec `011-compatibilidad-android-tv` cerrada y verificada en Fire TV (`specs/001..011` completadas).
-- Últimas releases: `0.10.0` (`367b85e`, tag `v0.10.0`), `1.0.0` (subida en `origin/main`).
+- Fase: Fase 3 en curso — Spec `012-tunel-warp-wireguard` (`v1.1.0`, `versionCode = 7`) cerrada y publicada (`specs/001..012` completadas).
+- Últimas releases: `1.0.0` (`a5bf21f`, tag `v1.0.0`), `1.1.0` (en `origin/main` + tag `v1.1.0`).
 
 ## Decisiones (y por qué)
 - **Enfoque WebView envoltorio**: abre la web a pantalla completa con mando y bloqueo; se descartó app con UI propia + scraping por fragilidad.
@@ -26,4 +26,4 @@ Memoria dinámica entre sesiones. Máximo ~50 líneas: resume o elimina lo que y
 - El repositorio `ar1amrc/futbol-libre-app` es público para permitir consultas sin token a GitHub Releases desde el Fire TV (sin secretos ni keystores en historial).
 
 ## Próximos pasos
-- Propuestas abiertas en Fase 3 (`docs/roadmap.md`) si el usuario desea continuar evolucionando la app, o publicar la Release `v1.0.0` en GitHub.
+- Aplicar fixes puntuales solicitados por el usuario sobre la `v1.1.0` (o nuevas propuestas de Fase 3 en `docs/roadmap.md`).

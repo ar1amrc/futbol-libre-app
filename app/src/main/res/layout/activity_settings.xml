@@ -77,47 +77,63 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:background="@drawable/tv_button_bg"
-                android:minHeight="50dp"
+                android:minHeight="48dp"
                 android:nextFocusLeft="@+id/addMirrorButton"
                 android:nextFocusRight="@+id/blocklistButton"
                 android:nextFocusUp="@+id/backToViewerButton"
-                android:paddingHorizontal="18dp"
+                android:paddingHorizontal="14dp"
                 android:text="@string/settings_add_button"
                 android:textAllCaps="false"
                 android:textColor="@color/text_primary"
-                android:textSize="18sp" />
+                android:textSize="17sp" />
 
             <Button
                 android:id="@+id/blocklistButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
+                android:layout_marginStart="10dp"
                 android:background="@drawable/tv_button_bg"
-                android:minHeight="50dp"
+                android:minHeight="48dp"
                 android:nextFocusLeft="@+id/addMirrorButton"
-                android:nextFocusRight="@+id/checkUpdatesButton"
+                android:nextFocusRight="@+id/warpSettingsButton"
                 android:nextFocusUp="@+id/backToViewerButton"
-                android:paddingHorizontal="18dp"
+                android:paddingHorizontal="14dp"
                 android:text="@string/settings_blocklist_button"
                 android:textAllCaps="false"
                 android:textColor="@color/text_primary"
-                android:textSize="18sp" />
+                android:textSize="17sp" />
+
+            <Button
+                android:id="@+id/warpSettingsButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:background="@drawable/tv_button_bg"
+                android:minHeight="48dp"
+                android:nextFocusLeft="@+id/blocklistButton"
+                android:nextFocusRight="@+id/checkUpdatesButton"
+                android:nextFocusUp="@+id/backToViewerButton"
+                android:paddingHorizontal="14dp"
+                android:text="@string/settings_warp_button"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                android:textSize="17sp" />
 
             <Button
                 android:id="@+id/checkUpdatesButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
+                android:layout_marginStart="10dp"
                 android:background="@drawable/tv_button_bg"
-                android:minHeight="50dp"
-                android:nextFocusLeft="@+id/blocklistButton"
+                android:minHeight="48dp"
+                android:nextFocusLeft="@+id/warpSettingsButton"
                 android:nextFocusRight="@+id/checkUpdatesButton"
                 android:nextFocusUp="@+id/backToViewerButton"
-                android:paddingHorizontal="18dp"
+                android:paddingHorizontal="14dp"
                 android:text="@string/settings_check_updates"
                 android:textAllCaps="false"
                 android:textColor="@color/text_primary"
-                android:textSize="18sp" />
+                android:textSize="17sp" />
 
         </LinearLayout>
 
