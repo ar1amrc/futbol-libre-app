@@ -356,17 +356,20 @@ class UpdateFlowController(
     private fun openUnknownSourcesSettings() {
         waitingInstallPermission = true
         val appPackageUri = Uri.parse("package:${activity.packageName}")
-        val specificIntent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, appPackageUri)
-        try {
-            activity.startActivity(specificIntent)
-        } catch (_: Exception) {
+        val candidates = listOf(
+            Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, appPackageUri),
+            Intent(Settings.ACTION_SECURITY_SETTINGS),
+            Intent(Settings.ACTION_SETTINGS)
+        )
+        for (intent in candidates) {
             try {
-                activity.startActivity(Intent(Settings.ACTION_SETTINGS))
+                activity.startActivity(intent)
+                return
             } catch (_: Exception) {
-                waitingInstallPermission = false
-                showErrorState(R.string.update_error_installer)
             }
         }
+        waitingInstallPermission = false
+        showErrorState(R.string.update_error_installer)
     }
 
     private fun launchApkInstaller(apkFile: File) {

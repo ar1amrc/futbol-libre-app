@@ -16,14 +16,14 @@
 | `005-pantalla-completa-video` | Activación automática de pantalla completa al iniciar la reproducción de un vídeo en el visor | `002-visor-web-tv` | `Completado` |
 | `006-direcciones-alternativas` | Gestión de las 3 direcciones predefinidas, menú de ajustes en TV para añadir/editar URLs, y aviso con cambio rápido si la dirección cae | `002-visor-web-tv`, `003-bloqueo-anuncios` | `Completado` |
 
-## Fase 2: Evolución y Distribución (`En curso`)
+## Fase 2: Evolución y Distribución (`Completada`)
 | ID futura spec | Objetivo breve | Dependencias | Estado |
 | :--- | :--- | :--- | :--- |
 | `007-nuevo-icono` | Actualizar el icono de la app (y adaptar banner TV si aplica) usando `docs/assets/nuevo-icono.webp` | `001-setup-inicial` | `Completado` |
 | `008-ci-github-actions` | Pipeline de compilación automática (CI) de APK en GitHub Actions y publicación de Releases | Fase 1 | `Completado` |
 | `009-auto-actualizacion-github` | Comprobación automática de nueva versión en GitHub Releases al iniciar la app, con aviso en TV y descarga/instalación del APK | `008-ci-github-actions` | `Completado` |
 | `010-lista-bloqueo-actualizable` | Lista de dominios de bloqueo actualizable de forma remota o manual desde ajustes | Fase 1, `003-bloqueo-anuncios` | `Completado` |
-| `011-compatibilidad-android-tv` | Compatibilidad total con otros Android TV / Google TV y TV Boxes (mandos genéricos sin botones dedicados, `WebView` estándar y launchers TV), manteniendo Fire TV como foco principal | Fase 1 | `Pendiente` |
+| `011-compatibilidad-android-tv` | Compatibilidad total con otros Android TV / Google TV y TV Boxes (mandos genéricos sin botones dedicados, `WebView` estándar y launchers TV), manteniendo Fire TV como foco principal | Fase 1 | `Completado` |
 
 ## Fase 3: Mejora constante
 | ID futura spec | Objetivo breve | Dependencias | Estado |

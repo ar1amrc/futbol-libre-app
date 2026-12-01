@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">Fútbol en Casa</string>
     <string name="menu_title">Fútbol en Casa</string>
+    <string name="menu_shortcut_hint">Menú: ☰ o mantener Atrás</string>
     <string name="menu_reload">Recargar</string>
     <string name="menu_home">Ir al inicio</string>
     <string name="menu_settings">Direcciones y ajustes</string>
@@ -18,7 +19,9 @@
     <string name="cursor_disabled_hint">Puntero desactivado</string>
     <string name="fullscreen_video_not_found">No se encontró vídeo en esta página</string>
     <string name="error_title_network">No se pudo cargar la página</string>
-    <string name="error_detail_network">Comprueba la conexión a Internet del Fire TV e inténtalo de nuevo.</string>
+    <string name="error_detail_network">Comprueba la conexión a Internet del televisor e inténtalo de nuevo.</string>
+    <string name="error_title_webview_missing">Navegador del sistema no disponible</string>
+    <string name="error_detail_webview_missing">No se pudo iniciar Android System WebView en este televisor. Actualiza o activa WebView del sistema y vuelve a abrir la aplicación.</string>
     <string name="error_title_http">La web no responde correctamente</string>
     <string name="error_detail_http">El servidor devolvió un error (código %1$d). Puedes reintentar o volver al inicio.</string>
     <string name="error_title_ssl">Conexión no segura bloqueada</string>
@@ -51,7 +54,7 @@
     <string name="update_permission_message">Activa el permiso para instalar aplicaciones desconocidas para Fútbol en Casa y volverás automáticamente a la instalación.</string>
     <string name="update_permission_open_settings">Abrir ajustes de permiso</string>
     <string name="update_error_title">No se pudo completar la actualización</string>
-    <string name="update_error_network">No se pudo descargar la actualización. Comprueba la conexión a Internet del Fire TV e inténtalo de nuevo.</string>
+    <string name="update_error_network">No se pudo descargar la actualización. Comprueba la conexión a Internet del televisor e inténtalo de nuevo.</string>
     <string name="update_error_integrity">El archivo descargado no superó la comprobación de seguridad (SHA-256) y se ha descartado.</string>
     <string name="update_error_installer">No se pudo abrir el instalador del sistema en este dispositivo.</string>
     <string name="settings_add_button">+ Añadir dirección</string>

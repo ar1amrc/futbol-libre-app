@@ -2,6 +2,18 @@
 
 Todos los cambios relevantes de **Fútbol en Casa** se documentan en este archivo siguiendo el formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.0.0] - 2026-12-01 — Compatibilidad con Android TV / Google TV y TV Boxes (Fase 2 completa)
+
+### Añadido
+- Perfil de compatibilidad de plataforma en `domain/DevicePlatformPolicy.kt` (`DevicePlatformPolicyTest`): mantiene transparencia y alineación de `NoPunchingSurfaceView` en Fire TV (`Fire OS`) y aplica fondo opaco (`@color/background` / `#000000`) en `Android System WebView` estándar (Android TV / Google TV / TV Boxes).
+- Máquina de estados `domain/BackLongPressPolicy.kt` (`BackLongPressPolicyTest`) integrada en `MainActivity` para abrir el menú rápido manteniendo pulsado `Atrás` (`600 ms`) en mandos sin botón `☰`, preservando la pulsación corta y suprimiendo `ACTION_UP` tras la apertura.
+- Mapeo ampliado en `KeyEventAdapter`, `SettingsActivity` y `BlocklistActivity` para mandos genéricos Android TV / Google TV / Smart TV / TV Box (`INFO`, `SETTINGS`, `GUIDE`, `BOOKMARK`, `ESCAPE`, `F5`, `REFRESH`, `PROG_RED`/`BLUE`/`YELLOW`, `BUTTON_A`/`B`/`X`/`START`).
+- Recordatorio discreto `"Menú: ☰ o mantener Atrás"` en el menú rápido y captura controlada en `MainActivity` ante ausencia o desactivación de `Android System WebView`.
+
+### Cambiado
+- Refuerzo de `DesktopUserAgent` (limpieza de token `wv` en User-Agents Android TV / Google TV / Shield / Mi Box / AOSP TV Box), márgenes horizontales seguros contra *overscan* (`40dp`) en ajustes y lista de bloqueo, `android:banner` explícito en `MainActivity`, textos neutros (`"del televisor"`) y cascada de ajustes de permiso en `UpdateFlowController` (`ACTION_MANAGE_UNKNOWN_APP_SOURCES` → `ACTION_SECURITY_SETTINGS` → `ACTION_SETTINGS`).
+- Versión actualizada a **`1.0.0`** (`versionCode = 6`) cerrando la Fase 2 del proyecto.
+
 ## [0.10.0] - 2026-12-01 — Lista de dominios de bloqueo actualizable
 
 ### Añadido

@@ -41,4 +41,24 @@ class DesktopUserAgentTest {
             result
         )
     }
+
+    @Test
+    fun convertsGoogleTvShieldXiaomiAndAospTvBoxUserAgentsWithoutWvToken() {
+        val tvAgents = listOf(
+            "Mozilla/5.0 (Linux; Android 12; Chromecast Build/STTE.240615.007; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/128.0.6613.88 Safari/537.36",
+            "Mozilla/5.0 (Linux; Android 11; SHIELD Android TV Build/RQ1A.210105.003; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/125.0.0.0 Mobile Safari/537.36",
+            "Mozilla/5.0 (Linux; Android 10; MIBOX4 Build/PI; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/119.0.0.0 Safari/537.36",
+            "Mozilla/5.0 (Linux; Android 13; TV BOX wv) AppleWebKit/537.36 (KHTML, like Gecko) wv Chrome/130.0.0.0 Safari/537.36"
+        )
+
+        tvAgents.forEach { ua ->
+            val desktop = DesktopUserAgent.toDesktop(ua)
+            assertTrue(desktop.contains("(X11; Linux x86_64)"))
+            assertFalse(desktop.contains("Android"))
+            assertFalse(desktop.contains("wv"))
+            assertFalse(desktop.contains("Mobile"))
+            assertFalse(desktop.contains("Version/"))
+            assertFalse(desktop.contains("  "))
+        }
+    }
 }

@@ -5,10 +5,14 @@ import android.app.Activity
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.graphics.Color
+import android.graphics.Typeface
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.util.TypedValue
+import android.view.Gravity
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -27,6 +31,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -37,10 +42,15 @@ import com.futbolencasa.tv.data.MirrorRepository
 import com.futbolencasa.tv.data.RemoteSyncResult
 import com.futbolencasa.tv.domain.AutoFullscreenPolicy
 import com.futbolencasa.tv.domain.AutoFullscreenState
+import com.futbolencasa.tv.domain.BackLongPressPolicy
+import com.futbolencasa.tv.domain.BackPressDecision
+import com.futbolencasa.tv.domain.BackPressState
 import com.futbolencasa.tv.domain.CursorController
 import com.futbolencasa.tv.domain.CursorDirection
 import com.futbolencasa.tv.domain.CursorState
 import com.futbolencasa.tv.domain.DesktopUserAgent
+import com.futbolencasa.tv.domain.DeviceCompatibilityProfile
+import com.futbolencasa.tv.domain.DevicePlatformPolicy
 import com.futbolencasa.tv.domain.FullscreenTriggerResult
 import com.futbolencasa.tv.domain.RemoteKeyMapper
 import com.futbolencasa.tv.domain.RequestFilter
@@ -91,10 +101,17 @@ class MainActivity : Activity() {
     private val hideExitHintRunnable = Runnable { exitHintBanner.visibility = View.GONE }
     private val hideCursorRunnable = Runnable { cursorOverlay.visibility = View.GONE }
     private val autoFullscreenRunnable = Runnable { evaluateAutoFullscreen() }
+    private val backLongPressRunnable = Runnable { handleBackLongPressTimeout() }
     private val consumedKeyCodes = mutableSetOf<Int>()
+
+    private val deviceProfile: DeviceCompatibilityProfile by lazy {
+        DevicePlatformPolicy.resolve(Build.MANUFACTURER, Build.MODEL, Build.PRODUCT)
+    }
 
     @Volatile
     private var isAdBlockEnabled: Boolean = true
+    private var isWebViewAvailable: Boolean = true
+    private var backPressState: BackPressState = BackLongPressPolicy.reset()
     private var autoFullscreenState: AutoFullscreenState = AutoFullscreenState()
     private var isCursorEnabled: Boolean = false
     private var cursorState: CursorState = CursorController.center(0, 0)
@@ -115,7 +132,14 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        setContentView(R.layout.activity_main)
+        try {
+            setContentView(R.layout.activity_main)
+        } catch (_: Throwable) {
+            isWebViewAvailable = false
+            hideSystemBars()
+            showMissingWebViewFallback()
+            return
+        }
         hideSystemBars()
 
         mirrorRepository = MirrorRepository(this)
@@ -128,6 +152,7 @@ class MainActivity : Activity() {
             rootView = findViewById(android.R.id.content),
             onVisibilityChanged = { visible ->
                 if (visible) {
+                    resetBackLongPressTracking()
                     hideExitHint()
                     hideCursorVisually()
                     cancelPendingAutoFullscreen()
@@ -164,6 +189,9 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         hideSystemBars()
+        if (!isWebViewAvailable) {
+            return
+        }
         webView.onResume()
         updateFlowController.onResume()
         if (pendingSettingsReturn) {
@@ -182,12 +210,21 @@ class MainActivity : Activity() {
     }
 
     override fun onPause() {
-        webView.onPause()
+        resetBackLongPressTracking()
+        if (isWebViewAvailable) {
+            webView.onPause()
+        }
         super.onPause()
     }
 
     override fun onDestroy() {
+        resetBackLongPressTracking()
         blocklistSyncExecutor.shutdownNow()
+        if (!isWebViewAvailable) {
+            mainHandler.removeCallbacksAndMessages(null)
+            super.onDestroy()
+            return
+        }
         updateFlowController.destroy()
         mainHandler.removeCallbacks(hideExitHintRunnable)
         mainHandler.removeCallbacks(hideCursorRunnable)
@@ -213,8 +250,11 @@ class MainActivity : Activity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (!isWebViewAvailable) {
+            return super.dispatchKeyEvent(event)
+        }
         if (updateFlowController.isOverlayVisible) {
-            if (event.keyCode == KeyEvent.KEYCODE_BACK) {
+            if (KeyEventAdapter.isBackEquivalent(event.keyCode)) {
                 if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
                     if (updateFlowController.handleBackPressed()) {
                         consumedKeyCodes.add(event.keyCode)
@@ -227,8 +267,12 @@ class MainActivity : Activity() {
             return super.dispatchKeyEvent(event)
         }
 
+        val remoteKey = KeyEventAdapter.fromKeyCode(event.keyCode)
+        if (remoteKey == RemoteKey.BACK) {
+            return handleBackKeyEvent(event)
+        }
+
         if (event.action == KeyEvent.ACTION_DOWN) {
-            val remoteKey = KeyEventAdapter.fromKeyCode(event.keyCode)
             val isDirectionalKey = remoteKey == RemoteKey.UP ||
                 remoteKey == RemoteKey.DOWN ||
                 remoteKey == RemoteKey.LEFT ||
@@ -241,25 +285,8 @@ class MainActivity : Activity() {
                 return super.dispatchKeyEvent(event)
             }
 
-            val state = ViewerKeyState(
-                isMenuOpen = quickMenuOverlay.visibility == View.VISIBLE,
-                isErrorVisible = errorOverlay.visibility == View.VISIBLE,
-                canGoBack = webView.canGoBack(),
-                lastRootBackPressMs = lastRootBackPressMs,
-                isFullscreenVideo = tvWebChromeClient.isFullscreenActive,
-                isCursorEnabled = isCursorEnabled
-            )
-            val result = RemoteKeyMapper.map(
-                key = remoteKey,
-                state = state,
-                nowMs = SystemClock.elapsedRealtime(),
-                repeatCount = event.repeatCount
-            )
-            lastRootBackPressMs = result.nextLastRootBackPressMs
-
-            if (result.action != RemoteAction.PassThrough) {
+            if (dispatchViewerRemoteKey(remoteKey, event.repeatCount)) {
                 consumedKeyCodes.add(event.keyCode)
-                executeAction(result.action)
                 return true
             }
         } else if (event.action == KeyEvent.ACTION_UP) {
@@ -268,6 +295,95 @@ class MainActivity : Activity() {
             }
         }
         return super.dispatchKeyEvent(event)
+    }
+
+    private fun handleBackKeyEvent(event: KeyEvent): Boolean {
+        when (event.action) {
+            KeyEvent.ACTION_DOWN -> {
+                val transition = BackLongPressPolicy.onBackDown(
+                    state = backPressState,
+                    isMenuOpen = quickMenuOverlay.visibility == View.VISIBLE,
+                    isBlockingOverlayVisible = false,
+                    nowMs = SystemClock.elapsedRealtime(),
+                    repeatCount = event.repeatCount
+                )
+                backPressState = transition.state
+                when (transition.decision) {
+                    BackPressDecision.START_TIMER -> {
+                        mainHandler.removeCallbacks(backLongPressRunnable)
+                        mainHandler.postDelayed(
+                            backLongPressRunnable,
+                            BackLongPressPolicy.LONG_PRESS_THRESHOLD_MS
+                        )
+                    }
+                    BackPressDecision.OPEN_MENU -> {
+                        mainHandler.removeCallbacks(backLongPressRunnable)
+                        openQuickMenu()
+                    }
+                    BackPressDecision.SHORT_PRESS_ACTION -> {
+                        mainHandler.removeCallbacks(backLongPressRunnable)
+                        dispatchViewerRemoteKey(RemoteKey.BACK, repeatCount = 0)
+                    }
+                    BackPressDecision.IGNORE, BackPressDecision.PASS_THROUGH -> Unit
+                }
+                return true
+            }
+            KeyEvent.ACTION_UP -> {
+                mainHandler.removeCallbacks(backLongPressRunnable)
+                val transition = BackLongPressPolicy.onBackUp(backPressState)
+                backPressState = transition.state
+                if (transition.decision == BackPressDecision.SHORT_PRESS_ACTION) {
+                    dispatchViewerRemoteKey(RemoteKey.BACK, repeatCount = 0)
+                }
+                return true
+            }
+            else -> return true
+        }
+    }
+
+    private fun dispatchViewerRemoteKey(remoteKey: RemoteKey, repeatCount: Int): Boolean {
+        val state = ViewerKeyState(
+            isMenuOpen = quickMenuOverlay.visibility == View.VISIBLE,
+            isErrorVisible = errorOverlay.visibility == View.VISIBLE,
+            canGoBack = webView.canGoBack(),
+            lastRootBackPressMs = lastRootBackPressMs,
+            isFullscreenVideo = tvWebChromeClient.isFullscreenActive,
+            isCursorEnabled = isCursorEnabled
+        )
+        val result = RemoteKeyMapper.map(
+            key = remoteKey,
+            state = state,
+            nowMs = SystemClock.elapsedRealtime(),
+            repeatCount = repeatCount
+        )
+        lastRootBackPressMs = result.nextLastRootBackPressMs
+
+        return if (result.action != RemoteAction.PassThrough) {
+            executeAction(result.action)
+            true
+        } else {
+            false
+        }
+    }
+
+    private fun handleBackLongPressTimeout() {
+        if (!isWebViewAvailable || isDestroyed || isFinishing) {
+            return
+        }
+        val transition = BackLongPressPolicy.onLongPressTimeout(
+            state = backPressState,
+            isMenuOpen = quickMenuOverlay.visibility == View.VISIBLE,
+            isBlockingOverlayVisible = updateFlowController.isOverlayVisible
+        )
+        backPressState = transition.state
+        if (transition.decision == BackPressDecision.OPEN_MENU) {
+            openQuickMenu()
+        }
+    }
+
+    private fun resetBackLongPressTracking() {
+        mainHandler.removeCallbacks(backLongPressRunnable)
+        backPressState = BackLongPressPolicy.reset()
     }
 
     private fun bindViews() {
@@ -300,7 +416,20 @@ class MainActivity : Activity() {
 
     @SuppressLint("SetJavaScriptEnabled")
     private fun configureWebView() {
-        webView.setBackgroundColor(Color.TRANSPARENT)
+        webView.setBackgroundColor(
+            if (deviceProfile.requiresTransparentWebView) {
+                Color.TRANSPARENT
+            } else {
+                ContextCompat.getColor(this, R.color.background)
+            }
+        )
+        fullscreenContainer.setBackgroundColor(
+            if (deviceProfile.useOpaqueFullscreenBackdrop) {
+                Color.BLACK
+            } else {
+                Color.TRANSPARENT
+            }
+        )
 
         val settings = webView.settings
         settings.javaScriptEnabled = true
@@ -458,11 +587,13 @@ class MainActivity : Activity() {
         hideCursorVisually()
         savedScrollX = webView.scrollX
         savedScrollY = webView.scrollY
-        webView.scrollTo(0, 0)
+        if (deviceProfile.requiresFullscreenSurfaceAlignment) {
+            webView.scrollTo(0, 0)
 
-        if (webView.viewTreeObserver.isAlive) {
-            webView.viewTreeObserver.removeOnPreDrawListener(fullscreenPreDrawListener)
-            webView.viewTreeObserver.addOnPreDrawListener(fullscreenPreDrawListener)
+            if (webView.viewTreeObserver.isAlive) {
+                webView.viewTreeObserver.removeOnPreDrawListener(fullscreenPreDrawListener)
+                webView.viewTreeObserver.addOnPreDrawListener(fullscreenPreDrawListener)
+            }
         }
 
         fullscreenContainer.removeAllViews()
@@ -477,8 +608,10 @@ class MainActivity : Activity() {
         webView.visibility = View.INVISIBLE
         updateWebViewFocusability()
         hideSystemBars()
-        alignFullscreenSurfaceChild()
-        webView.post { alignFullscreenSurfaceChild() }
+        if (deviceProfile.requiresFullscreenSurfaceAlignment) {
+            alignFullscreenSurfaceChild()
+            webView.post { alignFullscreenSurfaceChild() }
+        }
     }
 
     private fun exitFullscreenVideo() {
@@ -502,7 +635,7 @@ class MainActivity : Activity() {
     }
 
     private fun alignFullscreenSurfaceChild() {
-        if (!tvWebChromeClient.isFullscreenActive) {
+        if (!deviceProfile.requiresFullscreenSurfaceAlignment || !tvWebChromeClient.isFullscreenActive) {
             return
         }
         if (webView.scrollX != 0 || webView.scrollY != 0) {
@@ -542,6 +675,7 @@ class MainActivity : Activity() {
     }
 
     private fun openQuickMenu() {
+        resetBackLongPressTracking()
         hideExitHint()
         hideCursorVisually()
         cancelPendingAutoFullscreen()
@@ -795,6 +929,66 @@ class MainActivity : Activity() {
             }
         }
     }
+
+    private fun showMissingWebViewFallback() {
+        val horizontalPadding = dpToPx(48)
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setBackgroundColor(ContextCompat.getColor(this@MainActivity, R.color.background))
+            setPadding(horizontalPadding, horizontalPadding, horizontalPadding, horizontalPadding)
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        }
+        val titleView = TextView(this).apply {
+            setText(R.string.error_title_webview_missing)
+            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_primary))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 30f)
+            setTypeface(typeface, Typeface.BOLD)
+            gravity = Gravity.CENTER
+        }
+        val detailView = TextView(this).apply {
+            setText(R.string.error_detail_webview_missing)
+            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_secondary))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dpToPx(16)
+            }
+        }
+        val exitButton = Button(this).apply {
+            isAllCaps = false
+            setBackgroundResource(R.drawable.tv_button_bg)
+            setText(R.string.menu_exit)
+            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_primary))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+            minWidth = dpToPx(200)
+            minHeight = dpToPx(56)
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dpToPx(28)
+            }
+            setOnClickListener { finish() }
+        }
+        container.addView(titleView)
+        container.addView(detailView)
+        container.addView(exitButton)
+        setContentView(container)
+        exitButton.post { exitButton.requestFocus() }
+    }
+
+    private fun dpToPx(dp: Int): Int = TypedValue.applyDimension(
+        TypedValue.COMPLEX_UNIT_DIP,
+        dp.toFloat(),
+        resources.displayMetrics
+    ).toInt()
 
     private fun hideSystemBars() {
         WindowCompat.setDecorFitsSystemWindows(window, false)

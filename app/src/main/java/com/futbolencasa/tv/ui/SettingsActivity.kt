@@ -111,7 +111,7 @@ class SettingsActivity : Activity() {
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (updateFlowController.isOverlayVisible) {
-            if (event.keyCode == KeyEvent.KEYCODE_BACK) {
+            if (KeyEventAdapter.isBackEquivalent(event.keyCode)) {
                 if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
                     if (updateFlowController.handleBackPressed()) {
                         consumedBackPress = true
@@ -125,7 +125,7 @@ class SettingsActivity : Activity() {
             return super.dispatchKeyEvent(event)
         }
 
-        if (event.keyCode == KeyEvent.KEYCODE_BACK) {
+        if (KeyEventAdapter.isBackEquivalent(event.keyCode)) {
             if (event.action == KeyEvent.ACTION_DOWN) {
                 when {
                     editorOverlay.visibility == View.VISIBLE -> {
@@ -136,6 +136,11 @@ class SettingsActivity : Activity() {
                     deleteConfirmOverlay.visibility == View.VISIBLE -> {
                         consumedBackPress = true
                         closeDeleteConfirm(restoreFocusUrl = pendingDeleteUrl)
+                        return true
+                    }
+                    event.keyCode != KeyEvent.KEYCODE_BACK && event.repeatCount == 0 -> {
+                        consumedBackPress = true
+                        finish()
                         return true
                     }
                 }

@@ -100,7 +100,7 @@ class BlocklistActivity : Activity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (event.keyCode == KeyEvent.KEYCODE_BACK) {
+        if (KeyEventAdapter.isBackEquivalent(event.keyCode)) {
             if (event.action == KeyEvent.ACTION_DOWN) {
                 when {
                     domainEditorOverlay.visibility == View.VISIBLE -> {
@@ -111,6 +111,11 @@ class BlocklistActivity : Activity() {
                     restoreConfirmOverlay.visibility == View.VISIBLE -> {
                         consumedBackPress = true
                         closeRestoreConfirm()
+                        return true
+                    }
+                    event.keyCode != KeyEvent.KEYCODE_BACK && event.repeatCount == 0 -> {
+                        consumedBackPress = true
+                        finish()
                         return true
                     }
                 }

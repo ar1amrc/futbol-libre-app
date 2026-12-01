@@ -5,11 +5,11 @@ Aplicación Android personal para **Fire TV Stick 4K Plus** que envuelve la web 
 > **Aviso legal:** Esta aplicación no aloja, almacena ni redistribuye contenido audiovisual; actúa únicamente como navegador dedicado para uso personal y no se publica en tiendas de aplicaciones.
 
 ## Estado del proyecto
-- **Fase 2 en curso (`0.10.0`)** (specs `001` a `010` completadas; siguiente: `011-compatibilidad-android-tv`).
+- **Versión `1.0.0` — Fase 2 completada** (specs `001` a `011` completadas; compatible con Fire TV, Android TV, Google TV y TV Boxes).
 
 ## Requisitos
 - **En PC**: Android Studio con Android SDK 35 y JDK 17+.
-- **En TV**: Fire TV con **Fire OS 7 u 8** (Android 9+). *No compatible con dispositivos Vega OS.*
+- **En TV**: Fire TV (**Fire OS 7 u 8**) y Android TV / Google TV / TV Boxes (**Android 9+**). *No compatible con dispositivos Vega OS.*
 
 ## Comandos principales (Windows)
 - **Ejecutar pruebas unitarias**: `.\gradlew.bat testDebugUnitTest`
