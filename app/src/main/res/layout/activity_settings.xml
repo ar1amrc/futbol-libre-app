@@ -14,7 +14,7 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="20dp"
+            android:layout_marginBottom="14dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -23,7 +23,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:orientation="vertical"
-                android:paddingEnd="12dp">
+                android:paddingEnd="16dp">
 
                 <TextView
                     android:id="@+id/settingsTitle"
@@ -47,48 +47,73 @@
             </LinearLayout>
 
             <Button
-                android:id="@+id/checkUpdatesButton"
+                android:id="@+id/backToViewerButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:background="@drawable/tv_button_bg"
                 android:minHeight="50dp"
-                android:nextFocusLeft="@+id/checkUpdatesButton"
-                android:nextFocusRight="@+id/addMirrorButton"
-                android:nextFocusUp="@+id/checkUpdatesButton"
-                android:paddingHorizontal="16dp"
-                android:text="@string/settings_check_updates"
+                android:nextFocusDown="@+id/checkUpdatesButton"
+                android:nextFocusLeft="@+id/backToViewerButton"
+                android:nextFocusRight="@+id/backToViewerButton"
+                android:nextFocusUp="@+id/backToViewerButton"
+                android:paddingHorizontal="18dp"
+                android:text="@string/settings_back_button"
                 android:textAllCaps="false"
                 android:textColor="@color/text_primary"
                 android:textSize="18sp" />
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="18dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
             <Button
                 android:id="@+id/addMirrorButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
                 android:background="@drawable/tv_button_bg"
                 android:minHeight="50dp"
-                android:nextFocusLeft="@+id/checkUpdatesButton"
-                android:nextFocusRight="@+id/backToViewerButton"
-                android:nextFocusUp="@+id/addMirrorButton"
-                android:paddingHorizontal="16dp"
+                android:nextFocusLeft="@+id/addMirrorButton"
+                android:nextFocusRight="@+id/blocklistButton"
+                android:nextFocusUp="@+id/backToViewerButton"
+                android:paddingHorizontal="18dp"
                 android:text="@string/settings_add_button"
                 android:textAllCaps="false"
                 android:textColor="@color/text_primary"
                 android:textSize="18sp" />
 
             <Button
-                android:id="@+id/backToViewerButton"
+                android:id="@+id/blocklistButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="12dp"
                 android:background="@drawable/tv_button_bg"
                 android:minHeight="50dp"
                 android:nextFocusLeft="@+id/addMirrorButton"
-                android:nextFocusRight="@+id/backToViewerButton"
+                android:nextFocusRight="@+id/checkUpdatesButton"
                 android:nextFocusUp="@+id/backToViewerButton"
-                android:paddingHorizontal="16dp"
-                android:text="@string/settings_back_button"
+                android:paddingHorizontal="18dp"
+                android:text="@string/settings_blocklist_button"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                android:textSize="18sp" />
+
+            <Button
+                android:id="@+id/checkUpdatesButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:background="@drawable/tv_button_bg"
+                android:minHeight="50dp"
+                android:nextFocusLeft="@+id/blocklistButton"
+                android:nextFocusRight="@+id/checkUpdatesButton"
+                android:nextFocusUp="@+id/backToViewerButton"
+                android:paddingHorizontal="18dp"
+                android:text="@string/settings_check_updates"
                 android:textAllCaps="false"
                 android:textColor="@color/text_primary"
                 android:textSize="18sp" />

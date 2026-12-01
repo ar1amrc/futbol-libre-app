@@ -150,4 +150,29 @@ class RequestFilterTest {
             dynamicFilter.decideNavigation(customUrl, isForMainFrame = true, isAdBlockEnabled = true)
         )
     }
+
+    @Test
+    fun updateBlocklistAppliesNewAndRemovedDomainsImmediately() {
+        val dynamicFilter = RequestFilter(blocklist)
+
+        assertEquals(
+            FilterDecision.ALLOW,
+            dynamicFilter.decideResource("https://new-ad-network.example/pop.js", isAdBlockEnabled = true)
+        )
+        assertEquals(
+            FilterDecision.BLOCK,
+            dynamicFilter.decideResource("https://popads.net/pop.js", isAdBlockEnabled = true)
+        )
+
+        dynamicFilter.updateBlocklist(AdBlocklist.fromLines(listOf("new-ad-network.example")))
+
+        assertEquals(
+            FilterDecision.BLOCK,
+            dynamicFilter.decideResource("https://cdn.new-ad-network.example/pop.js", isAdBlockEnabled = true)
+        )
+        assertEquals(
+            FilterDecision.ALLOW,
+            dynamicFilter.decideResource("https://popads.net/pop.js", isAdBlockEnabled = true)
+        )
+    }
 }

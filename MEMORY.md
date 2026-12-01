@@ -2,8 +2,8 @@
 Memoria dinámica entre sesiones. Máximo ~50 líneas: resume o elimina lo que ya no aporte.
 
 ## Estado actual
-- Fase: Fase 2 en curso — Spec `009-auto-actualizacion-github` completada (`0.9.0`) y verificada en Fire TV.
-- Release actual: `0.9.0` (`CHANGELOG.md`, `docs/roadmap.md`, `README.md` y `specs/001..009` al día).
+- Fase: Fase 2 en curso — Spec `010-lista-bloqueo-actualizable` (`0.10.0`) completada, verificada en Fire TV y cerrada.
+- Últimas specs cerradas: `009-auto-actualizacion-github` (`0.9.0`, `c42f9a9`), `010-lista-bloqueo-actualizable` (`0.10.0`, subida en `origin/main`).
 
 ## Decisiones (y por qué)
 - **Enfoque WebView envoltorio**: abre la web a pantalla completa con mando y bloqueo; se descartó app con UI propia + scraping por fragilidad.
@@ -26,4 +26,4 @@ Memoria dinámica entre sesiones. Máximo ~50 líneas: resume o elimina lo que y
 - El repositorio `ar1amrc/futbol-libre-app` es público para permitir consultas sin token a GitHub Releases desde el Fire TV (sin secretos ni keystores en historial).
 
 ## Próximos pasos
-- Siguientes en Fase 2 (en pausa a petición del usuario): `010-lista-bloqueo-actualizable` y `011-compatibilidad-android-tv`.
+- Siguiente y última spec planificada en Fase 2: `011-compatibilidad-android-tv` (`Pendiente`).

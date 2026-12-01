@@ -30,9 +30,11 @@ import android.widget.TextView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.futbolencasa.tv.BuildConfig
 import com.futbolencasa.tv.R
-import com.futbolencasa.tv.data.BlocklistLoader
+import com.futbolencasa.tv.data.BlocklistRepository
 import com.futbolencasa.tv.data.MirrorRepository
+import com.futbolencasa.tv.data.RemoteSyncResult
 import com.futbolencasa.tv.domain.AutoFullscreenPolicy
 import com.futbolencasa.tv.domain.AutoFullscreenState
 import com.futbolencasa.tv.domain.CursorController
@@ -51,6 +53,8 @@ import com.futbolencasa.tv.web.FullscreenScript
 import com.futbolencasa.tv.web.TvWebChromeClient
 import com.futbolencasa.tv.web.TvWebViewClient
 import com.futbolencasa.tv.web.WebError
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 
 class MainActivity : Activity() {
 
@@ -76,12 +80,14 @@ class MainActivity : Activity() {
     private lateinit var exitHintBanner: TextView
 
     private lateinit var mirrorRepository: MirrorRepository
+    private lateinit var blocklistRepository: BlocklistRepository
     private lateinit var requestFilter: RequestFilter
     private lateinit var tvWebViewClient: TvWebViewClient
     private lateinit var tvWebChromeClient: TvWebChromeClient
     private lateinit var updateFlowController: UpdateFlowController
 
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val blocklistSyncExecutor: ExecutorService = Executors.newSingleThreadExecutor()
     private val hideExitHintRunnable = Runnable { exitHintBanner.visibility = View.GONE }
     private val hideCursorRunnable = Runnable { cursorOverlay.visibility = View.GONE }
     private val autoFullscreenRunnable = Runnable { evaluateAutoFullscreen() }
@@ -113,6 +119,7 @@ class MainActivity : Activity() {
         hideSystemBars()
 
         mirrorRepository = MirrorRepository(this)
+        blocklistRepository = BlocklistRepository(this)
         activeMirrorUrl = mirrorRepository.getActiveMirror().url
 
         bindViews()
@@ -151,6 +158,7 @@ class MainActivity : Activity() {
         bindActions()
         loadSecureUrl(activeMirrorUrl)
         updateFlowController.checkForUpdates(isManual = false)
+        maybeAutoSyncBlocklist()
     }
 
     override fun onResume() {
@@ -160,7 +168,9 @@ class MainActivity : Activity() {
         updateFlowController.onResume()
         if (pendingSettingsReturn) {
             pendingSettingsReturn = false
-            requestFilter.updateAllowedMirrorHosts(mirrorRepository.getAllowedHosts())
+            val allowedHosts = mirrorRepository.getAllowedHosts()
+            requestFilter.updateAllowedMirrorHosts(allowedHosts)
+            requestFilter.updateBlocklist(blocklistRepository.getEffectiveBlocklist(allowedHosts))
             val latestActive = mirrorRepository.getActiveMirror()
             val shouldReload = mirrorRepository.consumePendingReload() ||
                 UrlValidator.canonicalKey(latestActive.url) != UrlValidator.canonicalKey(activeMirrorUrl)
@@ -177,6 +187,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        blocklistSyncExecutor.shutdownNow()
         updateFlowController.destroy()
         mainHandler.removeCallbacks(hideExitHintRunnable)
         mainHandler.removeCallbacks(hideCursorRunnable)
@@ -312,9 +323,10 @@ class MainActivity : Activity() {
             WebView.setWebContentsDebuggingEnabled(true)
         }
 
+        val allowedHosts = mirrorRepository.getAllowedHosts()
         requestFilter = RequestFilter(
-            blocklist = BlocklistLoader.load(this),
-            allowedMirrorHosts = mirrorRepository.getAllowedHosts()
+            blocklist = blocklistRepository.getEffectiveBlocklist(allowedHosts),
+            allowedMirrorHosts = allowedHosts
         )
         tvWebViewClient = TvWebViewClient(
             requestFilter = requestFilter,
@@ -762,6 +774,26 @@ class MainActivity : Activity() {
     private fun hideExitHint() {
         mainHandler.removeCallbacks(hideExitHintRunnable)
         exitHintBanner.visibility = View.GONE
+    }
+
+    private fun maybeAutoSyncBlocklist() {
+        if (!blocklistRepository.shouldAutoSync()) {
+            return
+        }
+        val allowedHosts = mirrorRepository.getAllowedHosts()
+        blocklistSyncExecutor.execute {
+            val result = blocklistRepository.syncRemote(allowedHosts, BuildConfig.VERSION_NAME)
+            if (result is RemoteSyncResult.Updated) {
+                mainHandler.post {
+                    if (!isDestroyed && !isFinishing) {
+                        val refreshedHosts = mirrorRepository.getAllowedHosts()
+                        requestFilter.updateBlocklist(
+                            blocklistRepository.getEffectiveBlocklist(refreshedHosts)
+                        )
+                    }
+                }
+            }
+        }
     }
 
     private fun hideSystemBars() {

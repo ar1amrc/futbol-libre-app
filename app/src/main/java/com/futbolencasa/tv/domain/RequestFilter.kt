@@ -3,12 +3,19 @@ package com.futbolencasa.tv.domain
 import com.futbolencasa.tv.domain.model.FilterDecision
 
 class RequestFilter(
-    private val blocklist: AdBlocklist,
+    blocklist: AdBlocklist,
     allowedMirrorHosts: Set<String> = DEFAULT_ALLOWED_MIRROR_HOSTS
 ) {
 
     @Volatile
+    private var activeBlocklist: AdBlocklist = blocklist
+
+    @Volatile
     private var normalizedAllowedMirrors: Set<String> = normalizeHosts(allowedMirrorHosts)
+
+    fun updateBlocklist(newBlocklist: AdBlocklist) {
+        activeBlocklist = newBlocklist
+    }
 
     fun updateAllowedMirrorHosts(allowedMirrorHosts: Set<String>) {
         normalizedAllowedMirrors = normalizeHosts(allowedMirrorHosts)
@@ -19,7 +26,8 @@ class RequestFilter(
             return FilterDecision.ALLOW
         }
         val host = UrlValidator.extractHost(rawUrl) ?: return FilterDecision.ALLOW
-        return if (blocklist.isBlocked(host)) {
+        val currentBlocklist = activeBlocklist
+        return if (currentBlocklist.isBlocked(host)) {
             FilterDecision.BLOCK
         } else {
             FilterDecision.ALLOW
@@ -38,7 +46,8 @@ class RequestFilter(
             return FilterDecision.ALLOW
         }
         val host = UrlValidator.extractHost(rawUrl) ?: return FilterDecision.BLOCK
-        if (blocklist.isBlocked(host)) {
+        val currentBlocklist = activeBlocklist
+        if (currentBlocklist.isBlocked(host)) {
             return FilterDecision.BLOCK
         }
         val allowedMirrors = normalizedAllowedMirrors

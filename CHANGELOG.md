@@ -2,6 +2,18 @@
 
 Todos los cambios relevantes de **Fútbol en Casa** se documentan en este archivo siguiendo el formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [0.10.0] - 2026-12-01 — Lista de dominios de bloqueo actualizable
+
+### Añadido
+- Lógica pura en `domain/BlocklistManager.kt`, ampliación de `AdBlocklist` (`domains`, `fromDomains`, `withoutProtectedMirrors`) y actualización en caliente `@Volatile` en `RequestFilter.updateBlocklist(...)`, cubierta con pruebas unitarias JUnit 4 (`BlocklistManagerTest`, `AdBlocklistTest`, `RequestFilterTest`).
+- Cliente HTTPS acotado (`data/RemoteBlocklistClient.kt`, límite `512 KB` y validación de redirecciones contra `ALLOWED_GITHUB_HOSTS`) y repositorio defensivo (`data/BlocklistRepository.kt`) con caché en `filesDir/remote_ad_blocklist.txt` y persistencia de dominios propios / última sincronización en `SharedPreferences` (`futbol_en_casa_prefs`).
+- Pantalla TV `"Lista de bloqueo"` (`ui/BlocklistActivity.kt`, `res/layout/activity_blocklist.xml`) 100 % manejable con D-pad para actualizar bajo demanda, añadir/borrar dominios propios con protección anti-autobloqueo de espejos y restaurar la lista incluida de serie conservando los dominios personalizados.
+- Sincronización automática silenciosa en segundo plano cada 24 horas al iniciar `MainActivity` y recarga en caliente del filtro al regresar de ajustes.
+
+### Cambiado
+- Cabecera de `"Direcciones y ajustes"` (`activity_settings.xml`, `SettingsActivity.kt`) reorganizada en 2 filas para dar acceso al botón `"Lista de bloqueo"`.
+- Versión actualizada a `0.10.0` (`versionCode = 5`) en `app/build.gradle.kts`.
+
 ## [0.9.0] - 2026-11-30 — Auto-actualización desde GitHub Releases
 
 ### Añadido

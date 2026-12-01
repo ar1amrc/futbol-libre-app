@@ -2,6 +2,7 @@ package com.futbolencasa.tv.ui
 
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -37,6 +38,7 @@ class SettingsActivity : Activity() {
     private lateinit var settingsContentContainer: LinearLayout
     private lateinit var settingsSubtitle: TextView
     private lateinit var checkUpdatesButton: Button
+    private lateinit var blocklistButton: Button
     private lateinit var addMirrorButton: Button
     private lateinit var backToViewerButton: Button
     private lateinit var mirrorListContainer: LinearLayout
@@ -149,6 +151,7 @@ class SettingsActivity : Activity() {
         settingsContentContainer = findViewById(R.id.settingsContentContainer)
         settingsSubtitle = findViewById(R.id.settingsSubtitle)
         checkUpdatesButton = findViewById(R.id.checkUpdatesButton)
+        blocklistButton = findViewById(R.id.blocklistButton)
         addMirrorButton = findViewById(R.id.addMirrorButton)
         backToViewerButton = findViewById(R.id.backToViewerButton)
         mirrorListContainer = findViewById(R.id.mirrorListContainer)
@@ -171,6 +174,9 @@ class SettingsActivity : Activity() {
             updateFlowController.checkForUpdates(isManual = true) { statusMessage ->
                 showStatusBanner(statusMessage)
             }
+        }
+        blocklistButton.setOnClickListener {
+            startActivity(Intent(this, BlocklistActivity::class.java))
         }
         addMirrorButton.setOnClickListener {
             openEditor(originalUrl = null)
@@ -325,14 +331,16 @@ class SettingsActivity : Activity() {
     private fun wireFocusNavigation(rows: List<MirrorRow>) {
         if (rows.isEmpty()) {
             checkUpdatesButton.nextFocusDownId = checkUpdatesButton.id
+            blocklistButton.nextFocusDownId = blocklistButton.id
             addMirrorButton.nextFocusDownId = addMirrorButton.id
-            backToViewerButton.nextFocusDownId = backToViewerButton.id
+            backToViewerButton.nextFocusDownId = checkUpdatesButton.id
             return
         }
         val firstRow = rows.first()
         checkUpdatesButton.nextFocusDownId = firstRow.primary.id
+        blocklistButton.nextFocusDownId = firstRow.primary.id
         addMirrorButton.nextFocusDownId = firstRow.primary.id
-        backToViewerButton.nextFocusDownId = firstRow.delete?.id ?: firstRow.primary.id
+        backToViewerButton.nextFocusDownId = checkUpdatesButton.id
 
         rows.forEachIndexed { index, row ->
             val previousRow = rows.getOrNull(index - 1)
@@ -348,12 +356,12 @@ class SettingsActivity : Activity() {
             if (edit != null && delete != null) {
                 edit.nextFocusLeftId = row.primary.id
                 edit.nextFocusRightId = delete.id
-                edit.nextFocusUpId = previousRow?.edit?.id ?: previousRow?.primary?.id ?: R.id.backToViewerButton
+                edit.nextFocusUpId = previousRow?.edit?.id ?: previousRow?.primary?.id ?: R.id.blocklistButton
                 edit.nextFocusDownId = nextRow?.edit?.id ?: nextRow?.primary?.id ?: edit.id
 
                 delete.nextFocusLeftId = edit.id
                 delete.nextFocusRightId = delete.id
-                delete.nextFocusUpId = previousRow?.delete?.id ?: previousRow?.primary?.id ?: R.id.backToViewerButton
+                delete.nextFocusUpId = previousRow?.delete?.id ?: previousRow?.primary?.id ?: R.id.checkUpdatesButton
                 delete.nextFocusDownId = nextRow?.delete?.id ?: nextRow?.primary?.id ?: delete.id
             }
         }

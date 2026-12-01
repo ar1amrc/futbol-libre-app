@@ -9,9 +9,37 @@ class AdBlocklist private constructor(
     val size: Int
         get() = blockedDomains.size
 
+    val domains: Set<String>
+        get() = blockedDomains
+
     fun isBlocked(host: String?): Boolean = matchesHost(host, blockedDomains)
 
+    fun withoutProtectedMirrors(mirrorHosts: Set<String>): AdBlocklist {
+        if (mirrorHosts.isEmpty() || blockedDomains.isEmpty()) {
+            return this
+        }
+        val normalizedMirrors = mirrorHosts.mapNotNullTo(HashSet()) { normalizeDomain(it) }
+        if (normalizedMirrors.isEmpty()) {
+            return this
+        }
+        val filtered = blockedDomains.filterNotTo(HashSet()) { blockedDomain ->
+            val singleDomainSet = setOf(blockedDomain)
+            normalizedMirrors.any { mirrorHost -> matchesHost(mirrorHost, singleDomainSet) }
+        }
+        return if (filtered.size == blockedDomains.size) this else AdBlocklist(filtered)
+    }
+
     companion object {
+        fun fromDomains(domains: Iterable<String>): AdBlocklist {
+            val normalized = HashSet<String>()
+            for (domain in domains) {
+                val clean = normalizeDomain(domain)
+                if (clean != null) {
+                    normalized.add(clean)
+                }
+            }
+            return AdBlocklist(normalized)
+        }
         fun fromLines(lines: Sequence<String>): AdBlocklist {
             val domains = HashSet<String>()
             for (line in lines) {

@@ -52,4 +52,27 @@ class AdBlocklistTest {
         assertFalse(empty.isBlocked("doubleclick.net"))
         assertFalse(empty.isBlocked("ads.example.com"))
     }
+
+    @Test
+    fun fromDomainsAndWithoutProtectedMirrorsPreserveMirrorAccess() {
+        val blocklist = AdBlocklist.fromDomains(
+            listOf(
+                "futbol-libre.app",
+                "www.futbol-libre.app",
+                "ads.futbol-libre.app",
+                "doubleclick.net",
+                "custom-mirror.example"
+            )
+        )
+
+        val safe = blocklist.withoutProtectedMirrors(
+            setOf("www.futbol-libre.app", "custom-mirror.example")
+        )
+
+        assertFalse(safe.isBlocked("www.futbol-libre.app"))
+        assertFalse(safe.isBlocked("futbol-libre.app"))
+        assertFalse(safe.isBlocked("custom-mirror.example"))
+        assertTrue(safe.isBlocked("ads.futbol-libre.app"))
+        assertTrue(safe.isBlocked("doubleclick.net"))
+    }
 }
