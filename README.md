@@ -5,7 +5,7 @@ Aplicación Android personal para **Fire TV Stick 4K Plus** que envuelve la web 
 > **Aviso legal:** Esta aplicación no aloja, almacena ni redistribuye contenido audiovisual; actúa únicamente como navegador dedicado para uso personal y no se publica en tiendas de aplicaciones.
 
 ## Estado del proyecto
-- **Versión `1.2.0` — Fase 3 en curso** (specs `001` a `013` completadas; incluye túnel WireGuard/WARP integrado con *split-tunneling*, apertura segura en el visor de nuevas ventanas del mismo dominio/espejos permitidos, 16 direcciones predefinidas con `https://futbol-libre.cam/` como Principal, bloqueo actualizable y compatibilidad Fire TV / Android TV / Google TV).
+- **Versión `1.3.0` — Fase 3 en curso** (specs `001` a `014` completadas; incluye túnel WireGuard/WARP integrado con *split-tunneling*, apertura segura de nuevas ventanas del mismo dominio/espejos permitidos, 16 direcciones predefinidas con `https://futbol-libre.cam/` como Principal, seguimiento de espejos dinámicos con confirmación tras 3 s, bloqueo actualizable y compatibilidad Fire TV / Android TV / Google TV).
 
 ## Requisitos
 - **En PC**: Android Studio con Android SDK 35 y JDK 17+.

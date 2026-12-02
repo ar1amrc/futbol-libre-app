@@ -321,4 +321,88 @@ class RequestFilterTest {
             )
         )
     }
+
+    @Test
+    fun decideMirrorEntryRedirectAllowsBoundedSafeHopsAndBlocksBlockedOrExcessiveHops() {
+        val dynamicFilter = RequestFilter(blocklist)
+
+        assertEquals(
+            FilterDecision.ALLOW,
+            dynamicFilter.decideMirrorEntryRedirect("https://futbollibrelat.net/", isAdBlockEnabled = true, currentHopCount = 0)
+        )
+        assertEquals(
+            FilterDecision.ALLOW,
+            dynamicFilter.decideMirrorEntryRedirect("https://futbollibrelat.net/home", isAdBlockEnabled = true, currentHopCount = 2)
+        )
+        assertEquals(
+            FilterDecision.BLOCK,
+            dynamicFilter.decideMirrorEntryRedirect("https://futbollibrelat.net/home", isAdBlockEnabled = true, currentHopCount = 3)
+        )
+        assertEquals(
+            FilterDecision.BLOCK,
+            dynamicFilter.decideMirrorEntryRedirect("https://popads.net/go", isAdBlockEnabled = true, currentHopCount = 0)
+        )
+        assertEquals(
+            FilterDecision.BLOCK,
+            dynamicFilter.decideMirrorEntryRedirect("http://futbollibrelat.net/", isAdBlockEnabled = false, currentHopCount = 0)
+        )
+    }
+
+    @Test
+    fun sessionAllowedHostsTemporarilyAllowNavigationAndNewWindowUntilRevokedOrCleared() {
+        val dynamicFilter = RequestFilter(blocklist)
+        val targetCanal = "https://futbollibrelat.net/canal"
+        val targetWww = "https://www.futbollibrelat.net/partido"
+        val targetSub = "https://embed.futbollibrelat.net/live"
+
+        assertEquals(
+            FilterDecision.BLOCK,
+            dynamicFilter.decideNavigation(targetCanal, isForMainFrame = true, isAdBlockEnabled = true)
+        )
+
+        dynamicFilter.allowSessionHost("www.futbollibrelat.net")
+
+        assertEquals(
+            FilterDecision.ALLOW,
+            dynamicFilter.decideNavigation(targetCanal, isForMainFrame = true, isAdBlockEnabled = true)
+        )
+        assertEquals(
+            FilterDecision.ALLOW,
+            dynamicFilter.decideNavigation(targetWww, isForMainFrame = true, isAdBlockEnabled = true)
+        )
+        assertEquals(
+            FilterDecision.ALLOW,
+            dynamicFilter.decideNavigation(targetSub, isForMainFrame = true, isAdBlockEnabled = true)
+        )
+        assertEquals(
+            FilterDecision.ALLOW,
+            dynamicFilter.decideNewWindow(
+                targetUrl = targetSub,
+                currentMainUrl = "https://futbollibrelat.net/",
+                isUserGesture = true,
+                isAdBlockEnabled = true
+            )
+        )
+        assertEquals(
+            FilterDecision.BLOCK,
+            dynamicFilter.decideNavigation("https://bc.game/", isForMainFrame = true, isAdBlockEnabled = true)
+        )
+
+        dynamicFilter.revokeSessionHost("futbollibrelat.net")
+        assertEquals(
+            FilterDecision.BLOCK,
+            dynamicFilter.decideNavigation(targetCanal, isForMainFrame = true, isAdBlockEnabled = true)
+        )
+
+        dynamicFilter.allowSessionHost("futbollibrelat.net")
+        assertEquals(
+            FilterDecision.ALLOW,
+            dynamicFilter.decideNavigation(targetCanal, isForMainFrame = true, isAdBlockEnabled = true)
+        )
+        dynamicFilter.clearSessionAllowedHosts()
+        assertEquals(
+            FilterDecision.BLOCK,
+            dynamicFilter.decideNavigation(targetCanal, isForMainFrame = true, isAdBlockEnabled = true)
+        )
+    }
 }

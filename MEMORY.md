@@ -2,9 +2,9 @@
 Memoria dinámica entre sesiones. Máximo ~50 líneas: resume o elimina lo que ya no aporte.
 
 ## Estado actual
-- Fase: Fase 3 en curso — Spec `013-ventanas-mismo-dominio-y-espejos` (`v1.2.0`, `versionCode = 8`) completada y subida a `main` (`specs/001..013` completadas).
-- Últimas releases publicadas en GitHub: `1.0.0` (`a5bf21f`, tag `v1.0.0`), `1.1.0` (`758f376`, tag `v1.1.0`).
-- Incluye además mejoras locales de WARP (`WarpTunnelController`, `WireGuardConfigCodec` sin IPv6 muerta), `TvLayoutStyleScript`, ampliación de `ad_blocklist.txt` y logs `BuildConfig.DEBUG`.
+- Fase: Fase 3 en curso — Spec `014-redirecciones-espejos-dinamicos` (`v1.3.0`, `versionCode = 9`) completada, instalada en modo `release` en Fire TV y lanzada en GitHub Releases con tag `v1.3.0` (`specs/001..014` completadas).
+- Últimas releases publicadas en GitHub: `1.1.0` (`758f376`, tag `v1.1.0`), `1.3.0` (tag `v1.3.0`).
+- Novedades recientes (`1.2.0`–`1.3.0`): ventanas mismo dominio/espejos, 16 direcciones (`futbol-libre.cam` Principal), redirecciones de espejos dinámicos + modal 3 s y ajustes WARP/TV.
 
 ## Decisiones (y por qué)
 - **Enfoque WebView envoltorio**: abre la web a pantalla completa con mando y bloqueo; se descartó app con UI propia + scraping por fragilidad.
@@ -27,4 +27,4 @@ Memoria dinámica entre sesiones. Máximo ~50 líneas: resume o elimina lo que y
 - El repositorio `ar1amrc/futbol-libre-app` es público para permitir consultas sin token a GitHub Releases desde el Fire TV (sin secretos ni keystores en historial).
 
 ## Próximos pasos
-- Aplicar fixes pendientes sobre `v1.2.0` (optimización de conmutación/reconexión WARP en `WarpTunnelController` y ajustes solicitados por el usuario) antes de etiquetar y publicar nueva release en GitHub.
+- Siguientes propuestas de Fase 3 en `docs/roadmap.md` u optimización adicional de conmutación WARP en `WarpTunnelController` cuando se solicite.

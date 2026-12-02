@@ -2,6 +2,16 @@
 
 Todos los cambios relevantes de **Fútbol en Casa** se documentan en este archivo siguiendo el formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.3.0] - 2026-12-02 — Redirecciones de espejos dinámicos y confirmación en el visor
+
+### Añadido
+- Política pura en `domain/MirrorRedirectPolicy.kt` (`MirrorRedirectPolicyTest`) y extensión de `RequestFilter` (`decideMirrorEntryRedirect`, `sessionAllowedHosts`: `allowSessionHost`, `revokeSessionHost`, `clearSessionAllowedHosts`, `RequestFilterTest`) para seguir redirecciones iniciales de espejos dinámicos hasta un máximo de `3` saltos seguros (`https://` y fuera de `ad_blocklist.txt`) y autorizar temporalmente el destino durante la sesión.
+- Seguimiento acotado de redirecciones de entrada en `web/TvWebViewClient.kt` desde `prepareLoad(..., allowEntryRedirect = true)` con notificación `onMirrorRedirectLoaded` al completar la carga.
+- Modal TV manejable con D-pad (`redirectConfirmOverlay` en `activity_main.xml`, `strings.xml` y `MainActivity.kt`) tras `3000 ms` en la web redirigida con las acciones **Agregar a direcciones** (guarda URL raíz en `MirrorRepository`), **Bloquear** (añade a `BlocklistRepository`, revoca permiso de sesión y sale a la dirección Principal) y **Cerrar** / *Atrás* (mantiene la sesión sin modificar listas).
+
+### Cambiado
+- Versión actualizada a **`1.3.0`** (`versionCode = 9`) en `app/build.gradle.kts`.
+
 ## [1.2.0] - 2026-12-02 — Ventanas del mismo dominio, 16 espejos predefinidos y ajustes WARP/TV
 
 ### Añadido

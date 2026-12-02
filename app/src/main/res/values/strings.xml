@@ -153,4 +153,13 @@
     <string name="warp_error_invalid_address">Dirección Address no válida. Usa formato CIDR (ej. 172.16.0.2/32).</string>
     <string name="warp_error_invalid_public_key">PublicKey del [Peer] no válida.</string>
     <string name="warp_error_invalid_mtu">MTU no válido (usa un valor entre 1280 y 1500).</string>
+    <string name="redirect_confirm_title">¿Esta es la página que querías cargar?</string>
+    <string name="redirect_confirm_detail">%1$s redirigió automáticamente a:\n%2$s</string>
+    <string name="redirect_action_add">Agregar a direcciones</string>
+    <string name="redirect_action_block">Bloquear</string>
+    <string name="redirect_action_close">Cerrar</string>
+    <string name="redirect_added_hint">Dirección añadida: %1$s</string>
+    <string name="redirect_already_exists_hint">La dirección ya estaba en tu lista</string>
+    <string name="redirect_blocked_hint">Dominio bloqueado: %1$s</string>
+    <string name="redirect_block_failed_hint">No se pudo bloquear %1$s</string>
 </resources>

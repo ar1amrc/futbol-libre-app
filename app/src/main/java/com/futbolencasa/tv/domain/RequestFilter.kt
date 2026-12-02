@@ -13,12 +13,44 @@ class RequestFilter(
     @Volatile
     private var normalizedAllowedMirrors: Set<String> = normalizeHosts(allowedMirrorHosts)
 
+    @Volatile
+    private var sessionAllowedHosts: Set<String> = emptySet()
+
+    private val sessionLock = Any()
+
     fun updateBlocklist(newBlocklist: AdBlocklist) {
         activeBlocklist = newBlocklist
     }
 
     fun updateAllowedMirrorHosts(allowedMirrorHosts: Set<String>) {
         normalizedAllowedMirrors = normalizeHosts(allowedMirrorHosts)
+    }
+
+    fun allowSessionHost(host: String?) {
+        val normalized = normalizeSessionHost(host) ?: return
+        synchronized(sessionLock) {
+            if (normalized !in sessionAllowedHosts) {
+                sessionAllowedHosts = sessionAllowedHosts + normalized
+            }
+        }
+    }
+
+    fun revokeSessionHost(host: String?) {
+        val normalized = normalizeSessionHost(host) ?: return
+        synchronized(sessionLock) {
+            val targetSet = setOf(normalized)
+            sessionAllowedHosts = sessionAllowedHosts.filterNotTo(HashSet()) { existing ->
+                existing == normalized ||
+                    AdBlocklist.matchesHost(existing, targetSet) ||
+                    AdBlocklist.matchesHost(normalized, setOf(existing))
+            }
+        }
+    }
+
+    fun clearSessionAllowedHosts() {
+        synchronized(sessionLock) {
+            sessionAllowedHosts = emptySet()
+        }
     }
 
     fun decideResource(rawUrl: String?, isAdBlockEnabled: Boolean): FilterDecision {
@@ -50,8 +82,7 @@ class RequestFilter(
         if (currentBlocklist.isBlocked(host)) {
             return FilterDecision.BLOCK
         }
-        val allowedMirrors = normalizedAllowedMirrors
-        if (isForMainFrame && !AdBlocklist.matchesHost(host, allowedMirrors)) {
+        if (isForMainFrame && !isAllowedMirrorOrSessionHost(host)) {
             return FilterDecision.BLOCK
         }
         return FilterDecision.ALLOW
@@ -74,11 +105,43 @@ class RequestFilter(
             return FilterDecision.BLOCK
         }
         if (!UrlValidator.isSameSite(targetUrl, currentMainUrl) &&
-            !AdBlocklist.matchesHost(host, normalizedAllowedMirrors)
+            !isAllowedMirrorOrSessionHost(host)
         ) {
             return FilterDecision.BLOCK
         }
         return FilterDecision.ALLOW
+    }
+
+    fun decideMirrorEntryRedirect(
+        rawUrl: String?,
+        isAdBlockEnabled: Boolean,
+        currentHopCount: Int
+    ): FilterDecision {
+        if (currentHopCount >= MirrorRedirectPolicy.MAX_ENTRY_REDIRECT_HOPS) {
+            return FilterDecision.BLOCK
+        }
+        if (UrlValidator.isBlockedNavigationUrl(rawUrl)) {
+            return FilterDecision.BLOCK
+        }
+        val host = UrlValidator.extractHost(rawUrl) ?: return FilterDecision.BLOCK
+        if (isAdBlockEnabled && activeBlocklist.isBlocked(host)) {
+            return FilterDecision.BLOCK
+        }
+        return FilterDecision.ALLOW
+    }
+
+    private fun isAllowedMirrorOrSessionHost(host: String): Boolean =
+        AdBlocklist.matchesHost(host, normalizedAllowedMirrors) ||
+            AdBlocklist.matchesHost(host, sessionAllowedHosts)
+
+    private fun normalizeSessionHost(host: String?): String? {
+        val normalized = AdBlocklist.normalizeDomain(host) ?: return null
+        val withoutWww = normalized.removePrefix("www.")
+        return if (normalized.startsWith("www.") && withoutWww.contains('.')) {
+            withoutWww
+        } else {
+            normalized
+        }
     }
 
     private fun normalizeHosts(hosts: Set<String>): Set<String> =

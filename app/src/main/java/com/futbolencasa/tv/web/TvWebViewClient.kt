@@ -2,6 +2,7 @@ package com.futbolencasa.tv.web
 
 import android.graphics.Bitmap
 import android.net.http.SslError
+import android.os.SystemClock
 import android.util.Log
 import android.webkit.SslErrorHandler
 import android.webkit.WebResourceError
@@ -20,16 +21,27 @@ class TvWebViewClient(
     private val isAdBlockEnabled: () -> Boolean,
     private val onLoadingChanged: (Boolean) -> Unit,
     private val onMainFrameLoaded: () -> Unit,
-    private val onMainFrameError: (WebError) -> Unit
+    private val onMainFrameError: (WebError) -> Unit,
+    private val onMirrorRedirectLoaded: (originUrl: String, finalUrl: String) -> Unit = { _, _ -> }
 ) : WebViewClient() {
 
     private var mainFrameFailed = false
+    private var entryMirrorUrl: String? = null
+    private var entryRedirectActive = false
+    private var entryRedirectHops = 0
+    private var entryPreparedAtMs = 0L
+    private var resolvedRedirectUrl: String? = null
     var currentMainUrl: String? = null
         private set
 
-    fun prepareLoad(url: String) {
+    fun prepareLoad(url: String, allowEntryRedirect: Boolean = false) {
         mainFrameFailed = false
         currentMainUrl = url
+        entryMirrorUrl = url
+        entryRedirectActive = allowEntryRedirect
+        entryRedirectHops = 0
+        entryPreparedAtMs = SystemClock.elapsedRealtime()
+        resolvedRedirectUrl = null
     }
 
     override fun shouldOverrideUrlLoading(
@@ -38,6 +50,32 @@ class TvWebViewClient(
     ): Boolean {
         val targetUrl = request?.url?.toString()
         val isMainFrame = request?.isForMainFrame ?: true
+        if (isMainFrame && request?.hasGesture() == true) {
+            entryRedirectActive = false
+        }
+        if (isMainFrame && entryRedirectActive) {
+            val isServerRedirect = request?.isRedirect == true
+            val isEarlyLandingRedirect = request?.hasGesture() == false &&
+                (SystemClock.elapsedRealtime() - entryPreparedAtMs) <= ENTRY_CLIENT_REDIRECT_WINDOW_MS
+            if ((isServerRedirect || isEarlyLandingRedirect) &&
+                requestFilter.decideMirrorEntryRedirect(
+                    rawUrl = targetUrl,
+                    isAdBlockEnabled = isAdBlockEnabled(),
+                    currentHopCount = entryRedirectHops
+                ) == FilterDecision.ALLOW
+            ) {
+                entryRedirectHops++
+                requestFilter.allowSessionHost(UrlValidator.extractHost(targetUrl))
+                resolvedRedirectUrl = targetUrl
+                if (BuildConfig.DEBUG) {
+                    Log.d(
+                        TAG,
+                        "mirrorEntryRedirect ALLOW hop=$entryRedirectHops target=$targetUrl origin=$entryMirrorUrl"
+                    )
+                }
+                return false
+            }
+        }
         return requestFilter.decideNavigation(
             rawUrl = targetUrl,
             isForMainFrame = isMainFrame,
@@ -70,6 +108,20 @@ class TvWebViewClient(
         }
         mainFrameFailed = false
         currentMainUrl = url
+        if (entryRedirectActive &&
+            url != null &&
+            entryMirrorUrl != null &&
+            !UrlValidator.isSameSite(entryMirrorUrl, url) &&
+            resolvedRedirectUrl == null &&
+            requestFilter.decideMirrorEntryRedirect(
+                rawUrl = url,
+                isAdBlockEnabled = isAdBlockEnabled(),
+                currentHopCount = entryRedirectHops
+            ) == FilterDecision.ALLOW
+        ) {
+            requestFilter.allowSessionHost(UrlValidator.extractHost(url))
+            resolvedRedirectUrl = url
+        }
         onLoadingChanged(true)
     }
 
@@ -82,8 +134,15 @@ class TvWebViewClient(
             Log.d(TAG, "onPageFinished url=$url mainFrameFailed=$mainFrameFailed")
         }
         onLoadingChanged(false)
+        val pendingOrigin = entryMirrorUrl
+        val pendingResolved = resolvedRedirectUrl
+        entryRedirectActive = false
+        resolvedRedirectUrl = null
         if (!mainFrameFailed) {
             onMainFrameLoaded()
+            if (pendingResolved != null && pendingOrigin != null) {
+                onMirrorRedirectLoaded(pendingOrigin, url ?: pendingResolved)
+            }
         }
     }
 
@@ -144,5 +203,6 @@ class TvWebViewClient(
 
     private companion object {
         private const val TAG = "TvWebView"
+        private const val ENTRY_CLIENT_REDIRECT_WINDOW_MS = 3_000L
     }
 }

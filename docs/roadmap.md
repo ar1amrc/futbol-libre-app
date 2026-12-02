@@ -30,6 +30,7 @@
 | :--- | :--- | :--- | :--- |
 | `012-tunel-warp-wireguard` | Túnel WireGuard (Cloudflare WARP) integrado en la app con *split-tunneling*, auto-registro en 1 clic, importación `.conf` y rotación de puertos | `002-visor-web-tv`, `006-direcciones-alternativas` | `Completado` |
 | `013-ventanas-mismo-dominio-y-espejos` | Apertura segura en el visor de nuevas ventanas del mismo dominio o espejos permitidos y catálogo ampliado de 16 direcciones con `futbol-libre.cam` como Principal | `003-bloqueo-anuncios`, `006-direcciones-alternativas` | `Completado` |
+| `014-redirecciones-espejos-dinamicos` | Seguimiento seguro de redirecciones iniciales de espejos dinámicos con autorización temporal de sesión y modal TV tras 3 s para agregar, bloquear o cerrar | `003-bloqueo-anuncios`, `006-direcciones-alternativas`, `010-lista-bloqueo-actualizable` | `Completado` |
 | — | Marcadores o canales favoritos de acceso rápido desde el menú rápido `☰` | Fase 1 | `Propuesta` |
 | — | Ajuste de velocidad, tamaño y color del puntero virtual en el menú de ajustes | `004-cursor-mando` | `Propuesta` |
 | — | Comprobación automática de disponibilidad de URLs al arrancar con salto inteligente a alternativa funcional | `006-direcciones-alternativas` | `Propuesta` |
