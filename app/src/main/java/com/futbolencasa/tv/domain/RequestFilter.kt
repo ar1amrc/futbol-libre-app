@@ -57,14 +57,51 @@ class RequestFilter(
         return FilterDecision.ALLOW
     }
 
+    fun decideNewWindow(
+        targetUrl: String?,
+        currentMainUrl: String?,
+        isUserGesture: Boolean,
+        isAdBlockEnabled: Boolean
+    ): FilterDecision {
+        if (!isUserGesture) {
+            return FilterDecision.BLOCK
+        }
+        if (UrlValidator.isBlockedNavigationUrl(targetUrl)) {
+            return FilterDecision.BLOCK
+        }
+        val host = UrlValidator.extractHost(targetUrl) ?: return FilterDecision.BLOCK
+        if (isAdBlockEnabled && activeBlocklist.isBlocked(host)) {
+            return FilterDecision.BLOCK
+        }
+        if (!UrlValidator.isSameSite(targetUrl, currentMainUrl) &&
+            !AdBlocklist.matchesHost(host, normalizedAllowedMirrors)
+        ) {
+            return FilterDecision.BLOCK
+        }
+        return FilterDecision.ALLOW
+    }
+
     private fun normalizeHosts(hosts: Set<String>): Set<String> =
         hosts.mapNotNullTo(HashSet()) { AdBlocklist.normalizeDomain(it) }
 
     companion object {
         val DEFAULT_ALLOWED_MIRROR_HOSTS: Set<String> = setOf(
-            "futbol-libre.app",
+            "futbol-libre.cam",
             "futbolvivo.tv",
-            "futbol-libre.cam"
+            "futbollibregd.net",
+            "librefutbol.com.es",
+            "tarjetaroja.pics",
+            "tarjetarojaonline.club",
+            "pirlotv.la",
+            "pirlotvonline.co",
+            "pirlotvlive.click",
+            "rojadirectaenvivotv.uno",
+            "rojadirectatv.city",
+            "rojadirectaya.com",
+            "rojadirectv.co",
+            "pelotas.pro",
+            "futbol-libre.app",
+            "vivogoal.space"
         )
     }
 }

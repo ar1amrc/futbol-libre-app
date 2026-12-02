@@ -248,12 +248,14 @@ object WireGuardConfigCodec {
 
     fun renderWireGuardConfig(profile: WarpProfile, includedPackageName: String): String {
         val cleanPackage = includedPackageName.trim()
+        val effectiveAllowedIps = profile.allowedIps.ifEmpty { DEFAULT_ALLOWED_IPS }
+        val hasIpv6Route = effectiveAllowedIps.any { isValidIpv6Cidr(it) }
         val addresses = listOfNotNull(
             profile.addressV4.trim().takeIf { it.isNotEmpty() },
-            profile.addressV6?.trim()?.takeIf { it.isNotEmpty() }
+            if (hasIpv6Route) profile.addressV6?.trim()?.takeIf { it.isNotEmpty() } else null
         ).joinToString(", ")
         val dnsLine = profile.dnsServers.ifEmpty { DEFAULT_DNS }.joinToString(", ")
-        val allowedLine = profile.allowedIps.ifEmpty { DEFAULT_ALLOWED_IPS }.joinToString(", ")
+        val allowedLine = effectiveAllowedIps.joinToString(", ")
 
         return buildString {
             appendLine("[Interface]")

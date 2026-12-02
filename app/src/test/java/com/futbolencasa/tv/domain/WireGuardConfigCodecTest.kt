@@ -155,4 +155,25 @@ class WireGuardConfigCodecTest {
             WireGuardConfigCodec.withUpdatedEndpoint(profile, "invalid")
         )
     }
+
+    @Test
+    fun rendersIpv6AddressOnlyWhenIpv6AllowedIpRouteIsConfigured() {
+        val ipv4OnlyProfile = WarpProfile(
+            privateKey = testPrivateKey,
+            addressV4 = "172.16.0.2/32",
+            addressV6 = "2606:4700:110::2/128",
+            peerPublicKey = testPublicKey,
+            allowedIps = listOf("0.0.0.0/0"),
+            endpoint = WireGuardConfigCodec.DEFAULT_ENDPOINT,
+            source = WarpProfileSource.AUTO_REGISTERED
+        )
+        val dualStackProfile = ipv4OnlyProfile.copy(allowedIps = listOf("0.0.0.0/0", "::/0"))
+
+        val ipv4Rendered = WireGuardConfigCodec.renderWireGuardConfig(ipv4OnlyProfile, "com.futbolencasa.tv")
+        assertTrue(ipv4Rendered.contains("Address = 172.16.0.2/32"))
+        assertFalse(ipv4Rendered.contains("2606:4700:110::2/128"))
+
+        val dualStackRendered = WireGuardConfigCodec.renderWireGuardConfig(dualStackProfile, "com.futbolencasa.tv")
+        assertTrue(dualStackRendered.contains("Address = 172.16.0.2/32, 2606:4700:110::2/128"))
+    }
 }

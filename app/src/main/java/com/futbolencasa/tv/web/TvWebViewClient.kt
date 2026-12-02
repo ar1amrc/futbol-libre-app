@@ -2,12 +2,14 @@ package com.futbolencasa.tv.web
 
 import android.graphics.Bitmap
 import android.net.http.SslError
+import android.util.Log
 import android.webkit.SslErrorHandler
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import com.futbolencasa.tv.BuildConfig
 import com.futbolencasa.tv.domain.RequestFilter
 import com.futbolencasa.tv.domain.UrlValidator
 import com.futbolencasa.tv.domain.model.FilterDecision
@@ -60,6 +62,12 @@ class TvWebViewClient(
 
     override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
         super.onPageStarted(view, url, favicon)
+        if (url == "about:blank") {
+            return
+        }
+        if (BuildConfig.DEBUG) {
+            Log.d(TAG, "onPageStarted url=$url")
+        }
         mainFrameFailed = false
         currentMainUrl = url
         onLoadingChanged(true)
@@ -67,6 +75,12 @@ class TvWebViewClient(
 
     override fun onPageFinished(view: WebView?, url: String?) {
         super.onPageFinished(view, url)
+        if (url == "about:blank") {
+            return
+        }
+        if (BuildConfig.DEBUG) {
+            Log.d(TAG, "onPageFinished url=$url mainFrameFailed=$mainFrameFailed")
+        }
         onLoadingChanged(false)
         if (!mainFrameFailed) {
             onMainFrameLoaded()
@@ -79,6 +93,12 @@ class TvWebViewClient(
         error: WebResourceError?
     ) {
         super.onReceivedError(view, request, error)
+        if (BuildConfig.DEBUG) {
+            Log.d(
+                TAG,
+                "onReceivedError mainFrame=${request?.isForMainFrame} code=${error?.errorCode} desc=${error?.description} url=${request?.url}"
+            )
+        }
         if (request?.isForMainFrame == true) {
             mainFrameFailed = true
             onMainFrameError(WebError.Network(error?.errorCode ?: -1))
@@ -91,6 +111,12 @@ class TvWebViewClient(
         errorResponse: WebResourceResponse?
     ) {
         super.onReceivedHttpError(view, request, errorResponse)
+        if (BuildConfig.DEBUG) {
+            Log.d(
+                TAG,
+                "onReceivedHttpError mainFrame=${request?.isForMainFrame} status=${errorResponse?.statusCode} url=${request?.url}"
+            )
+        }
         if (request?.isForMainFrame == true &&
             errorResponse != null &&
             UrlValidator.isHttpErrorStatus(errorResponse.statusCode)
@@ -106,10 +132,17 @@ class TvWebViewClient(
         error: SslError?
     ) {
         handler?.cancel()
+        if (BuildConfig.DEBUG) {
+            Log.d(TAG, "onReceivedSslError primaryError=${error?.primaryError} url=${error?.url}")
+        }
         val failingUrl = error?.url
         if (failingUrl == null || failingUrl == currentMainUrl || failingUrl == view?.url) {
             mainFrameFailed = true
             onMainFrameError(WebError.Ssl)
         }
+    }
+
+    private companion object {
+        private const val TAG = "TvWebView"
     }
 }

@@ -84,6 +84,26 @@ class RequestFilterTest {
             FilterDecision.ALLOW,
             filter.decideNavigation("https://futbol-libre.cam/canal", isForMainFrame = true, isAdBlockEnabled = true)
         )
+        assertEquals(
+            FilterDecision.ALLOW,
+            filter.decideNavigation("https://www.pirlotvlive.click/", isForMainFrame = true, isAdBlockEnabled = true)
+        )
+        assertEquals(
+            FilterDecision.ALLOW,
+            filter.decideNavigation("https://pirlotvlive.click/canal", isForMainFrame = true, isAdBlockEnabled = true)
+        )
+        assertEquals(
+            FilterDecision.ALLOW,
+            filter.decideNavigation("https://librefutbol.com.es/", isForMainFrame = true, isAdBlockEnabled = true)
+        )
+        assertEquals(
+            FilterDecision.ALLOW,
+            filter.decideNavigation("https://pelotas.pro/", isForMainFrame = true, isAdBlockEnabled = true)
+        )
+        assertEquals(
+            FilterDecision.ALLOW,
+            filter.decideNavigation("https://vivogoal.space/", isForMainFrame = true, isAdBlockEnabled = true)
+        )
 
         assertEquals(
             FilterDecision.BLOCK,
@@ -173,6 +193,132 @@ class RequestFilterTest {
         assertEquals(
             FilterDecision.ALLOW,
             dynamicFilter.decideResource("https://popads.net/pop.js", isAdBlockEnabled = true)
+        )
+    }
+
+    @Test
+    fun decideNewWindowAllowsSameSiteWithUserGestureAndBlocksExternalOrAutomaticPopups() {
+        val mainUrl = "https://www.pirlotvlive.click/"
+
+        assertEquals(
+            FilterDecision.ALLOW,
+            filter.decideNewWindow(
+                targetUrl = "https://pirlotvlive.click/canal-1",
+                currentMainUrl = mainUrl,
+                isUserGesture = true,
+                isAdBlockEnabled = true
+            )
+        )
+        assertEquals(
+            FilterDecision.ALLOW,
+            filter.decideNewWindow(
+                targetUrl = "https://embed.pirlotvlive.click/stream",
+                currentMainUrl = mainUrl,
+                isUserGesture = true,
+                isAdBlockEnabled = true
+            )
+        )
+        assertEquals(
+            FilterDecision.ALLOW,
+            filter.decideNewWindow(
+                targetUrl = "https://tv.librefutbol.com.es/partido",
+                currentMainUrl = "https://librefutbol.com.es/",
+                isUserGesture = true,
+                isAdBlockEnabled = true
+            )
+        )
+
+        assertEquals(
+            FilterDecision.BLOCK,
+            filter.decideNewWindow(
+                targetUrl = "https://pirlotvlive.click/canal-1",
+                currentMainUrl = mainUrl,
+                isUserGesture = false,
+                isAdBlockEnabled = true
+            )
+        )
+        assertEquals(
+            FilterDecision.BLOCK,
+            filter.decideNewWindow(
+                targetUrl = "https://betting-spam.com/offer",
+                currentMainUrl = mainUrl,
+                isUserGesture = true,
+                isAdBlockEnabled = true
+            )
+        )
+        assertEquals(
+            FilterDecision.BLOCK,
+            filter.decideNewWindow(
+                targetUrl = "https://betting-spam.com/offer",
+                currentMainUrl = mainUrl,
+                isUserGesture = true,
+                isAdBlockEnabled = false
+            )
+        )
+        assertEquals(
+            FilterDecision.BLOCK,
+            filter.decideNewWindow(
+                targetUrl = "https://evil.com.es/",
+                currentMainUrl = "https://librefutbol.com.es/",
+                isUserGesture = true,
+                isAdBlockEnabled = true
+            )
+        )
+        assertEquals(
+            FilterDecision.ALLOW,
+            filter.decideNewWindow(
+                targetUrl = "https://vivogoal.space/latin/latin.html?p=latin&d=vivogoal.space&id=2506&ref=futbolvivo.tv",
+                currentMainUrl = "https://futbolvivo.tv/",
+                isUserGesture = true,
+                isAdBlockEnabled = true
+            )
+        )
+        assertEquals(
+            FilterDecision.ALLOW,
+            filter.decideNewWindow(
+                targetUrl = "https://pelotas.pro/",
+                currentMainUrl = mainUrl,
+                isUserGesture = true,
+                isAdBlockEnabled = true
+            )
+        )
+        assertEquals(
+            FilterDecision.BLOCK,
+            filter.decideNewWindow(
+                targetUrl = "https://bc.game/i-mvvhd791-n/",
+                currentMainUrl = mainUrl,
+                isUserGesture = true,
+                isAdBlockEnabled = true
+            )
+        )
+        assertEquals(
+            FilterDecision.BLOCK,
+            filter.decideNewWindow(
+                targetUrl = "http://pirlotvlive.click/canal-1",
+                currentMainUrl = mainUrl,
+                isUserGesture = true,
+                isAdBlockEnabled = false
+            )
+        )
+        assertEquals(
+            FilterDecision.BLOCK,
+            filter.decideNewWindow(
+                targetUrl = "about:blank",
+                currentMainUrl = mainUrl,
+                isUserGesture = true,
+                isAdBlockEnabled = false
+            )
+        )
+
+        val subdomainFilter = RequestFilter(AdBlocklist.fromLines(listOf("ads.pirlotvlive.click")))
+        assertEquals(
+            FilterDecision.BLOCK,
+            subdomainFilter.decideNewWindow(
+                targetUrl = "https://ads.pirlotvlive.click/pop",
+                currentMainUrl = mainUrl,
+                isUserGesture = true,
+                isAdBlockEnabled = true
+            )
         )
     }
 }

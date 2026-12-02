@@ -10,6 +10,7 @@ class UrlValidatorTest {
 
     @Test
     fun allowsDefaultHomeUrlAndValidHttpsUrls() {
+        assertEquals("https://futbol-libre.cam/", UrlValidator.DEFAULT_HOME_URL)
         assertTrue(UrlValidator.isAllowedHttpsUrl(UrlValidator.DEFAULT_HOME_URL))
         assertTrue(UrlValidator.isAllowedHttpsUrl("HTTPS://FutbolVivo.tv/partidos?dia=hoy#vivo"))
     }
@@ -99,5 +100,52 @@ class UrlValidatorTest {
         val mainKey = UrlValidator.canonicalKey("https://futbol-libre.app/futbollibre")
         val otherKey = UrlValidator.canonicalKey("https://futbol-libre.app/otro")
         assertTrue(mainKey != null && otherKey != null && mainKey != otherKey)
+    }
+
+    @Test
+    fun extractsSiteRootHandlingWwwSubdomainsCompoundSuffixesAndIpv4() {
+        assertEquals("futbol-libre.cam", UrlValidator.extractSiteRoot("https://futbol-libre.cam/partido"))
+        assertEquals("pirlotvlive.click", UrlValidator.extractSiteRoot("https://www.pirlotvlive.click/"))
+        assertEquals("futbol-libre.cam", UrlValidator.extractSiteRoot("https://embed.cdn.futbol-libre.cam/watch"))
+        assertEquals("librefutbol.com.es", UrlValidator.extractSiteRoot("https://www.librefutbol.com.es/en-vivo"))
+        assertEquals("librefutbol.com.es", UrlValidator.extractSiteRootFromHost("TV.LibreFutbol.com.es"))
+        assertEquals("1.2.3.4", UrlValidator.extractSiteRootFromHost("1.2.3.4"))
+
+        assertNull(UrlValidator.extractSiteRootFromHost("com.es"))
+        assertNull(UrlValidator.extractSiteRootFromHost("localhost"))
+        assertNull(UrlValidator.extractSiteRoot("http://futbol-libre.cam/"))
+        assertNull(UrlValidator.extractSiteRoot("about:blank"))
+        assertNull(UrlValidator.extractSiteRoot(null))
+    }
+
+    @Test
+    fun isSameSiteMatchesSameRootAndRejectsExternalOrCompoundSuffixLookalikes() {
+        assertTrue(
+            UrlValidator.isSameSite(
+                "https://pirlotvlive.click/canal/1",
+                "https://www.pirlotvlive.click/"
+            )
+        )
+        assertTrue(
+            UrlValidator.isSameSite(
+                "https://embed.futbol-libre.cam/player",
+                "https://futbol-libre.cam/"
+            )
+        )
+        assertTrue(
+            UrlValidator.isSameSite(
+                "https://tv.librefutbol.com.es/live",
+                "https://www.librefutbol.com.es/"
+            )
+        )
+
+        assertFalse(UrlValidator.isSameSite("https://evil.com.es/", "https://librefutbol.com.es/"))
+        assertFalse(UrlValidator.isSameSite("https://com.es/", "https://librefutbol.com.es/"))
+        assertFalse(UrlValidator.isSameSite("https://evilfutbol-libre.cam/", "https://futbol-libre.cam/"))
+        assertFalse(UrlValidator.isSameSite("https://futbol-libre.cam.evil.com/", "https://futbol-libre.cam/"))
+        assertFalse(UrlValidator.isSameSite("https://bet365.com/", "https://futbol-libre.cam/"))
+        assertFalse(UrlValidator.isSameSite("http://futbol-libre.cam/", "https://futbol-libre.cam/"))
+        assertFalse(UrlValidator.isSameSite("about:blank", "https://futbol-libre.cam/"))
+        assertFalse(UrlValidator.isSameSite("https://9.9.3.4/", "https://1.2.3.4/"))
     }
 }

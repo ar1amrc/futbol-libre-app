@@ -5,7 +5,15 @@ import java.util.Locale
 
 object UrlValidator {
 
-    const val DEFAULT_HOME_URL = "https://futbol-libre.app/futbollibre"
+    const val DEFAULT_HOME_URL = "https://futbol-libre.cam/"
+
+    private val COMPOUND_PUBLIC_SUFFIXES: Set<String> = setOf(
+        "com.es", "nom.es", "org.es", "gob.es", "edu.es",
+        "co.uk", "org.uk", "ac.uk",
+        "com.ar", "com.mx", "com.co", "com.pe", "com.br", "com.uy", "com.cl", "com.ec", "com.ve", "com.py", "com.bo",
+        "com.au", "net.au", "org.au", "co.nz",
+        "com.tr", "com.ua", "co.jp", "co.in", "com.cn", "com.tw", "com.hk", "com.sg"
+    )
 
     fun isAllowedHttpsUrl(rawUrl: String?): Boolean {
         if (rawUrl.isNullOrBlank() || rawUrl.any { it.isWhitespace() }) {
@@ -109,6 +117,41 @@ object UrlValidator {
         } catch (_: Exception) {
             null
         }
+    }
+
+    fun extractSiteRoot(rawUrl: String?): String? {
+        if (!isAllowedHttpsUrl(rawUrl)) {
+            return null
+        }
+        return extractSiteRootFromHost(extractHost(rawUrl))
+    }
+
+    fun extractSiteRootFromHost(host: String?): String? {
+        val cleaned = host?.trim()?.trim('.')?.lowercase(Locale.ROOT) ?: return null
+        if (cleaned.isEmpty() || cleaned.any { it.isWhitespace() } || cleaned.contains("..")) {
+            return null
+        }
+        val labels = cleaned.split('.')
+        if (labels.size < 2 || labels.any { it.isEmpty() }) {
+            return null
+        }
+        if (labels.size == 4 && labels.all { label -> label.all { it.isDigit() } }) {
+            return cleaned
+        }
+        val lastTwo = "${labels[labels.size - 2]}.${labels[labels.size - 1]}"
+        if (lastTwo in COMPOUND_PUBLIC_SUFFIXES) {
+            if (labels.size < 3) {
+                return null
+            }
+            return "${labels[labels.size - 3]}.$lastTwo"
+        }
+        return lastTwo
+    }
+
+    fun isSameSite(urlA: String?, urlB: String?): Boolean {
+        val rootA = extractSiteRoot(urlA) ?: return false
+        val rootB = extractSiteRoot(urlB) ?: return false
+        return rootA == rootB
     }
 
     fun isBlockedNavigationUrl(rawUrl: String?): Boolean = !isAllowedHttpsUrl(rawUrl)

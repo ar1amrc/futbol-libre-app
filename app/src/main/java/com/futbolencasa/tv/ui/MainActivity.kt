@@ -12,6 +12,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.InputDevice
@@ -63,10 +64,12 @@ import com.futbolencasa.tv.domain.RequestFilter
 import com.futbolencasa.tv.domain.UpdateChecker
 import com.futbolencasa.tv.domain.UrlValidator
 import com.futbolencasa.tv.domain.ViewerKeyState
+import com.futbolencasa.tv.domain.model.FilterDecision
 import com.futbolencasa.tv.domain.model.RemoteAction
 import com.futbolencasa.tv.domain.model.RemoteKey
 import com.futbolencasa.tv.domain.model.WarpTunnelState
 import com.futbolencasa.tv.web.FullscreenScript
+import com.futbolencasa.tv.web.TvLayoutStyleScript
 import com.futbolencasa.tv.web.TvWebChromeClient
 import com.futbolencasa.tv.web.TvWebViewClient
 import com.futbolencasa.tv.web.WebError
@@ -113,6 +116,7 @@ class MainActivity : Activity() {
     private val hideExitHintRunnable = Runnable { exitHintBanner.visibility = View.GONE }
     private val hideCursorRunnable = Runnable { cursorOverlay.visibility = View.GONE }
     private val autoFullscreenRunnable = Runnable { evaluateAutoFullscreen() }
+    private val applyLayoutFixRunnable = Runnable { applyTvWebLayoutFix() }
     private val backLongPressRunnable = Runnable { handleBackLongPressTimeout() }
     private val consumedKeyCodes = mutableSetOf<Int>()
 
@@ -124,6 +128,7 @@ class MainActivity : Activity() {
     private var isAdBlockEnabled: Boolean = true
     private var isWarpRegistering: Boolean = false
     private var isWebViewAvailable: Boolean = true
+    private var lastObservedWarpGeneration: Long = WarpTunnelController.getNetworkGeneration()
     private var backPressState: BackPressState = BackLongPressPolicy.reset()
 
     private val warpStateListener: (WarpTunnelState) -> Unit = {
@@ -203,11 +208,17 @@ class MainActivity : Activity() {
         bindActions()
         WarpTunnelController.addListener(warpStateListener)
         WarpTunnelController.syncStateFromBackend()
+        lastObservedWarpGeneration = WarpTunnelController.getNetworkGeneration()
         updateWarpUiState()
-        loadSecureUrl(activeMirrorUrl)
-        updateFlowController.checkForUpdates(isManual = false)
-        maybeAutoSyncBlocklist()
-        maybeAutoConnectWarp()
+        val autoConnectWarp = shouldAutoConnectWarpOnStartup()
+        if (BuildConfig.DEBUG) {
+            Log.d(TAG, "onCreate autoConnectWarp=$autoConnectWarp activeMirror=$activeMirrorUrl")
+        }
+        if (autoConnectWarp) {
+            startWarpBeforeInitialLoad()
+        } else {
+            startInitialViewerLoads()
+        }
     }
 
     @Suppress("OVERRIDE_DEPRECATION")
@@ -234,6 +245,12 @@ class MainActivity : Activity() {
         updateFlowController.onResume()
         WarpTunnelController.syncStateFromBackend()
         updateWarpUiState()
+        val currentWarpGeneration = WarpTunnelController.getNetworkGeneration()
+        val warpChangedInSettings = currentWarpGeneration != lastObservedWarpGeneration
+        if (warpChangedInSettings) {
+            lastObservedWarpGeneration = currentWarpGeneration
+        }
+        var reloadedForMirror = false
         if (pendingSettingsReturn) {
             pendingSettingsReturn = false
             val allowedHosts = mirrorRepository.getAllowedHosts()
@@ -244,8 +261,16 @@ class MainActivity : Activity() {
                 UrlValidator.canonicalKey(latestActive.url) != UrlValidator.canonicalKey(activeMirrorUrl)
             activeMirrorUrl = latestActive.url
             if (shouldReload) {
-                loadSecureUrl(activeMirrorUrl)
+                reloadedForMirror = true
+                if (warpChangedInSettings) {
+                    resetAndReloadAfterNetworkChange(activeMirrorUrl)
+                } else {
+                    loadSecureUrl(activeMirrorUrl)
+                }
             }
+        }
+        if (warpChangedInSettings && !reloadedForMirror) {
+            resetAndReloadAfterNetworkChange()
         }
     }
 
@@ -273,12 +298,14 @@ class MainActivity : Activity() {
         updateFlowController.destroy()
         mainHandler.removeCallbacks(hideExitHintRunnable)
         mainHandler.removeCallbacks(hideCursorRunnable)
+        cancelPendingLayoutFix()
         cancelPendingAutoFullscreen()
         webView.setOnHierarchyChangeListener(null)
         if (webView.viewTreeObserver.isAlive) {
             webView.viewTreeObserver.removeOnPreDrawListener(fullscreenPreDrawListener)
         }
         tvWebChromeClient.exitFullscreen()
+        tvWebChromeClient.destroyPendingWindows()
         (webView.parent as? ViewGroup)?.removeView(webView)
         webView.stopLoading()
         webView.webChromeClient = null
@@ -515,6 +542,7 @@ class MainActivity : Activity() {
             },
             onMainFrameLoaded = {
                 hideErrorOverlay()
+                scheduleTvWebLayoutFix()
             },
             onMainFrameError = { error ->
                 showErrorOverlay(error)
@@ -525,7 +553,8 @@ class MainActivity : Activity() {
                 loadingBar.progress = progress
             },
             onShowFullscreen = ::enterFullscreenVideo,
-            onHideFullscreen = ::exitFullscreenVideo
+            onHideFullscreen = ::exitFullscreenVideo,
+            onNewWindowRequested = ::handleNewWindowRequest
         )
         webView.webViewClient = tvWebViewClient
         webView.webChromeClient = tvWebChromeClient
@@ -706,10 +735,32 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun handleNewWindowRequest(targetUrl: String) {
+        if (!isWebViewAvailable || isDestroyed || isFinishing) {
+            return
+        }
+        val currentMainUrl = tvWebViewClient.currentMainUrl ?: webView.url
+        val decision = requestFilter.decideNewWindow(
+            targetUrl = targetUrl,
+            currentMainUrl = currentMainUrl,
+            isUserGesture = true,
+            isAdBlockEnabled = isAdBlockEnabled
+        )
+        if (BuildConfig.DEBUG) {
+            Log.d(TAG, "onNewWindowRequested decision=$decision target=$targetUrl main=$currentMainUrl")
+        }
+        if (decision == FilterDecision.ALLOW) {
+            loadSecureUrl(targetUrl)
+        }
+    }
+
     private fun loadSecureUrl(url: String) {
         if (!UrlValidator.isAllowedHttpsUrl(url)) {
             showErrorOverlay(WebError.InvalidUrl)
             return
+        }
+        if (BuildConfig.DEBUG) {
+            Log.d(TAG, "loadSecureUrl url=$url")
         }
         lastAttemptedUrl = url
         resetAutoFullscreenForNewPage()
@@ -1077,11 +1128,13 @@ class MainActivity : Activity() {
         val state = WarpTunnelController.getState()
         if (state == WarpTunnelState.CONNECTED || state == WarpTunnelState.CONNECTING) {
             warpRepository.setAutoConnectEnabled(false)
+            webView.stopLoading()
             WarpTunnelController.disconnect(this) {
                 if (!isDestroyed && !isFinishing && isWebViewAvailable) {
+                    lastObservedWarpGeneration = WarpTunnelController.getNetworkGeneration()
                     updateWarpUiState()
                     showTemporaryHint(R.string.warp_disconnected_hint)
-                    reloadCurrentPage()
+                    resetAndReloadAfterNetworkChange()
                 }
             }
             return
@@ -1103,6 +1156,7 @@ class MainActivity : Activity() {
             return
         }
 
+        webView.stopLoading()
         connectOrRegisterWarpFromViewer()
     }
 
@@ -1149,10 +1203,11 @@ class MainActivity : Activity() {
             when (result) {
                 WarpConnectResult.Connected -> {
                     warpRepository.setAutoConnectEnabled(true)
+                    lastObservedWarpGeneration = WarpTunnelController.getNetworkGeneration()
                     updateWarpUiState()
                     showTemporaryHint(R.string.warp_connected_hint)
                     if (reloadOnSuccess) {
-                        reloadCurrentPage()
+                        resetAndReloadAfterNetworkChange()
                     }
                 }
                 WarpConnectResult.PermissionRequired -> {
@@ -1169,26 +1224,104 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun maybeAutoConnectWarp() {
+    private fun shouldAutoConnectWarpOnStartup(): Boolean {
         if (!warpRepository.isAutoConnectEnabled()) {
-            return
+            return false
         }
-        val profile = warpRepository.getProfile() ?: return
+        if (warpRepository.getProfile() == null) {
+            return false
+        }
         if (!WarpTunnelController.isVpnPermissionGranted(this)) {
+            return false
+        }
+        return WarpTunnelController.getState() != WarpTunnelState.CONNECTED
+    }
+
+    private fun startWarpBeforeInitialLoad() {
+        val profile = warpRepository.getProfile()
+        if (profile == null) {
+            startInitialViewerLoads()
             return
         }
-        if (WarpTunnelController.getState() == WarpTunnelState.CONNECTED) {
-            return
+        if (BuildConfig.DEBUG) {
+            Log.d(TAG, "startWarpBeforeInitialLoad start")
         }
+        loadingBar.visibility = View.VISIBLE
+        showTemporaryHint(R.string.warp_connecting_hint)
         WarpTunnelController.connect(this, profile) { result ->
             if (isDestroyed || isFinishing || !isWebViewAvailable) {
                 return@connect
             }
-            updateWarpUiState()
-            if (result == WarpConnectResult.Connected && errorOverlay.visibility == View.VISIBLE) {
-                reloadCurrentPage()
+            lastObservedWarpGeneration = WarpTunnelController.getNetworkGeneration()
+            if (BuildConfig.DEBUG) {
+                Log.d(
+                    TAG,
+                    "startWarpBeforeInitialLoad result=$result gen=$lastObservedWarpGeneration"
+                )
             }
+            if (result != WarpConnectResult.Connected) {
+                warpRepository.setAutoConnectEnabled(false)
+                showTemporaryHint(R.string.warp_connect_failed)
+            }
+            updateWarpUiState()
+            startInitialViewerLoads()
         }
+    }
+
+    private fun startInitialViewerLoads() {
+        if (BuildConfig.DEBUG) {
+            Log.d(TAG, "startInitialViewerLoads url=$activeMirrorUrl")
+        }
+        loadSecureUrl(activeMirrorUrl)
+        updateFlowController.checkForUpdates(isManual = false)
+        maybeAutoSyncBlocklist()
+    }
+
+    private fun resetAndReloadAfterNetworkChange(explicitUrl: String? = null) {
+        val candidateUrl = explicitUrl
+            ?: webView.url?.takeIf { UrlValidator.isAllowedHttpsUrl(it) }
+            ?: lastAttemptedUrl
+        val targetUrl = if (UrlValidator.isAllowedHttpsUrl(candidateUrl)) {
+            candidateUrl
+        } else {
+            activeMirrorUrl
+        }
+        if (BuildConfig.DEBUG) {
+            Log.d(TAG, "resetAndReloadAfterNetworkChange target=$targetUrl webViewUrl=${webView.url}")
+        }
+        cancelPendingLayoutFix()
+        resetAutoFullscreenForNewPage()
+        hideErrorOverlay()
+        webView.stopLoading()
+        if (errorOverlay.visibility == View.VISIBLE || webView.url.isNullOrBlank() || !targetUrl.contains('#')) {
+            loadSecureUrl(targetUrl)
+        } else {
+            loadingBar.visibility = View.VISIBLE
+            webView.reload()
+        }
+    }
+
+    private fun scheduleTvWebLayoutFix() {
+        if (!isWebViewAvailable || isDestroyed || isFinishing) {
+            return
+        }
+        cancelPendingLayoutFix()
+        applyTvWebLayoutFix()
+        mainHandler.postDelayed(applyLayoutFixRunnable, LAYOUT_FIX_RECHECK_DELAY_MS)
+    }
+
+    private fun applyTvWebLayoutFix() {
+        if (!isWebViewAvailable || isDestroyed || isFinishing) {
+            return
+        }
+        if (tvWebChromeClient.isFullscreenActive) {
+            return
+        }
+        webView.evaluateJavascript(TvLayoutStyleScript.APPLY_TV_LAYOUT_FIX_JS, null)
+    }
+
+    private fun cancelPendingLayoutFix() {
+        mainHandler.removeCallbacks(applyLayoutFixRunnable)
     }
 
     private fun hideSystemBars() {
@@ -1200,6 +1333,8 @@ class MainActivity : Activity() {
     }
 
     companion object {
+        private const val TAG = "MainActivity"
         private const val REQ_VPN_PERMISSION = 4012
+        private const val LAYOUT_FIX_RECHECK_DELAY_MS = 700L
     }
 }

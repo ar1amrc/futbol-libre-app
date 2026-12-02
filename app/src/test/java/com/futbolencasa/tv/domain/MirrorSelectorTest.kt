@@ -10,21 +10,29 @@ import org.junit.Test
 class MirrorSelectorTest {
 
     @Test
-    fun builtInCatalogContainsThreeProtectedMirrorsInExpectedOrder() {
+    fun builtInCatalogContainsSixteenProtectedMirrorsInExpectedOrder() {
         val catalog = MirrorSelector.buildCatalog(emptyList())
 
-        assertEquals(3, catalog.size)
         assertEquals(
-            Mirror("https://futbol-libre.app/futbollibre", "Principal", isBuiltIn = true),
-            catalog[0]
-        )
-        assertEquals(
-            Mirror("https://futbolvivo.tv/", "Alternativa 1", isBuiltIn = true),
-            catalog[1]
-        )
-        assertEquals(
-            Mirror("https://futbol-libre.cam/", "Alternativa 2", isBuiltIn = true),
-            catalog[2]
+            listOf(
+                Mirror("https://futbol-libre.cam/", "Principal", isBuiltIn = true),
+                Mirror("https://futbolvivo.tv/", "Alternativa 1", isBuiltIn = true),
+                Mirror("https://futbollibregd.net/", "Alternativa 2", isBuiltIn = true),
+                Mirror("https://librefutbol.com.es/", "Alternativa 3", isBuiltIn = true),
+                Mirror("https://tarjetaroja.pics/", "Alternativa 4", isBuiltIn = true),
+                Mirror("https://tarjetarojaonline.club/", "Alternativa 5", isBuiltIn = true),
+                Mirror("https://pirlotv.la/home.php", "Alternativa 6", isBuiltIn = true),
+                Mirror("https://pirlotvonline.co/", "Alternativa 7", isBuiltIn = true),
+                Mirror("https://www.pirlotvlive.click/", "Alternativa 8", isBuiltIn = true),
+                Mirror("https://rojadirectaenvivotv.uno/", "Alternativa 9", isBuiltIn = true),
+                Mirror("https://www.rojadirectatv.city/", "Alternativa 10", isBuiltIn = true),
+                Mirror("https://rojadirectaya.com/", "Alternativa 11", isBuiltIn = true),
+                Mirror("https://www.rojadirectv.co/", "Alternativa 12", isBuiltIn = true),
+                Mirror("https://pelotas.pro/", "Alternativa 13", isBuiltIn = true),
+                Mirror("https://futbol-libre.app/futbollibre", "Alternativa 14", isBuiltIn = true),
+                Mirror("https://vivogoal.space/", "Alternativa 15", isBuiltIn = true)
+            ),
+            catalog
         )
     }
 
@@ -61,12 +69,12 @@ class MirrorSelectorTest {
             )
         )
 
-        assertEquals(4, catalog.size)
+        assertEquals(17, catalog.size)
         assertEquals(
             Mirror("https://nuevo-espejo.example/partidos", "nuevo-espejo.example", isBuiltIn = false),
-            catalog[3]
+            catalog[16]
         )
-        assertFalse(catalog[3].isBuiltIn)
+        assertFalse(catalog[16].isBuiltIn)
     }
 
     @Test
@@ -74,7 +82,7 @@ class MirrorSelectorTest {
         val catalog = MirrorSelector.buildCatalog(listOf("custom.example/vivo"))
 
         assertEquals(catalog[1], MirrorSelector.resolveActiveMirror(catalog, "futbolvivo.tv"))
-        assertEquals(catalog[3], MirrorSelector.resolveActiveMirror(catalog, "https://CUSTOM.example/vivo"))
+        assertEquals(catalog[16], MirrorSelector.resolveActiveMirror(catalog, "https://CUSTOM.example/vivo"))
         assertEquals(catalog[0], MirrorSelector.resolveActiveMirror(catalog, null))
         assertEquals(catalog[0], MirrorSelector.resolveActiveMirror(catalog, "https://eliminada.example/"))
         assertEquals(catalog[0], MirrorSelector.resolveActiveMirror(catalog, "http://invalida.example"))
@@ -84,19 +92,37 @@ class MirrorSelectorTest {
     fun nextCyclesThroughAllMirrorsAndWrapsAround() {
         val catalog = MirrorSelector.buildCatalog(listOf("custom.example"))
 
-        assertEquals(catalog[1], MirrorSelector.next(catalog, catalog[0].url))
-        assertEquals(catalog[2], MirrorSelector.next(catalog, catalog[1].url))
-        assertEquals(catalog[3], MirrorSelector.next(catalog, catalog[2].url))
-        assertEquals(catalog[0], MirrorSelector.next(catalog, catalog[3].url))
+        for (index in 0 until catalog.lastIndex) {
+            assertEquals(catalog[index + 1], MirrorSelector.next(catalog, catalog[index].url))
+        }
+        assertEquals(catalog[0], MirrorSelector.next(catalog, catalog.last().url))
         assertEquals(catalog[0], MirrorSelector.next(catalog, "https://desconocida.example"))
     }
 
     @Test
-    fun allowedHostsExtractsLowercaseHostsFromAllMirrors() {
+    fun allowedHostsExtractsLowercaseApexHostsFromAllMirrors() {
         val catalog = MirrorSelector.buildCatalog(listOf("https://TV.MiEspejo.Example/live"))
 
         assertEquals(
-            setOf("futbol-libre.app", "futbolvivo.tv", "futbol-libre.cam", "tv.miespejo.example"),
+            setOf(
+                "futbol-libre.cam",
+                "futbolvivo.tv",
+                "futbollibregd.net",
+                "librefutbol.com.es",
+                "tarjetaroja.pics",
+                "tarjetarojaonline.club",
+                "pirlotv.la",
+                "pirlotvonline.co",
+                "pirlotvlive.click",
+                "rojadirectaenvivotv.uno",
+                "rojadirectatv.city",
+                "rojadirectaya.com",
+                "rojadirectv.co",
+                "pelotas.pro",
+                "futbol-libre.app",
+                "vivogoal.space",
+                "tv.miespejo.example"
+            ),
             MirrorSelector.allowedHosts(catalog)
         )
     }

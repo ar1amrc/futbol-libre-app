@@ -2,6 +2,19 @@
 
 Todos los cambios relevantes de **Fútbol en Casa** se documentan en este archivo siguiendo el formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.2.0] - 2026-12-02 — Ventanas del mismo dominio, 16 espejos predefinidos y ajustes WARP/TV
+
+### Añadido
+- Apertura segura dentro del visor principal para enlaces que solicitan nueva ventana (`target="_blank"` / `window.open`) con gesto explícito del usuario (`TvWebChromeClient` con `WebView` temporal de transporte aislado sin JS y timeout de `2000 ms` + `MainActivity`), filtrada mediante `RequestFilter.decideNewWindow` y `UrlValidator.extractSiteRoot` / `isSameSite` cuando el destino es `https://`, no está bloqueado y pertenece al mismo dominio raíz o a un host de espejo permitido (p. ej. `futbolvivo.tv` → `vivogoal.space`).
+- Ampliación del catálogo de direcciones predefinidas (`MirrorSelector`, `RequestFilter.DEFAULT_ALLOWED_MIRROR_HOSTS` y `docs/constitution.md`) a 16 sitios con `https://futbol-libre.cam/` como **Principal**, las 12 nuevas alternativas, `https://futbol-libre.app/futbollibre` (`Alternativa 14`) y `https://vivogoal.space/` (`Alternativa 15`), normalizando `www.` en los hosts permitidos.
+- Script DOM/CSS `web/TvLayoutStyleScript.kt` para corregir el solapamiento de la barra superior de controles sobre la cabecera en pantalla no completa.
+- Ampliación de la lista integrada `assets/ad_blocklist.txt` con 42 dominios adicionales de VAST, pre-roll de vídeo y overlays publicitarios.
+
+### Corregido y cambiado
+- Arranque secuencial del túnel WARP antes de la carga inicial en `MainActivity`, espera sincronizada de transición de red VPN/Wi‑Fi con `ConnectivityManager` y sonda de handshake en `data/WarpTunnelController.kt`, junto con logs de diagnóstico acotados a `BuildConfig.DEBUG`.
+- Omisión de la dirección IPv6 en `domain/WireGuardConfigCodec.kt` cuando `AllowedIPs` no incluye rutas IPv6 para evitar tráfico/DNS muerto sobre túneles IPv4.
+- Versión actualizada a **`1.2.0`** (`versionCode = 8`) en `app/build.gradle.kts`.
+
 ## [1.1.0] - 2026-12-01 — Túnel WireGuard (Cloudflare WARP) integrado
 
 ### Añadido

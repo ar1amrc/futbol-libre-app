@@ -34,8 +34,73 @@ object MirrorSelector {
             isBuiltIn = true
         ),
         Mirror(
-            url = "https://futbol-libre.cam/",
+            url = "https://futbollibregd.net/",
             label = "Alternativa 2",
+            isBuiltIn = true
+        ),
+        Mirror(
+            url = "https://librefutbol.com.es/",
+            label = "Alternativa 3",
+            isBuiltIn = true
+        ),
+        Mirror(
+            url = "https://tarjetaroja.pics/",
+            label = "Alternativa 4",
+            isBuiltIn = true
+        ),
+        Mirror(
+            url = "https://tarjetarojaonline.club/",
+            label = "Alternativa 5",
+            isBuiltIn = true
+        ),
+        Mirror(
+            url = "https://pirlotv.la/home.php",
+            label = "Alternativa 6",
+            isBuiltIn = true
+        ),
+        Mirror(
+            url = "https://pirlotvonline.co/",
+            label = "Alternativa 7",
+            isBuiltIn = true
+        ),
+        Mirror(
+            url = "https://www.pirlotvlive.click/",
+            label = "Alternativa 8",
+            isBuiltIn = true
+        ),
+        Mirror(
+            url = "https://rojadirectaenvivotv.uno/",
+            label = "Alternativa 9",
+            isBuiltIn = true
+        ),
+        Mirror(
+            url = "https://www.rojadirectatv.city/",
+            label = "Alternativa 10",
+            isBuiltIn = true
+        ),
+        Mirror(
+            url = "https://rojadirectaya.com/",
+            label = "Alternativa 11",
+            isBuiltIn = true
+        ),
+        Mirror(
+            url = "https://www.rojadirectv.co/",
+            label = "Alternativa 12",
+            isBuiltIn = true
+        ),
+        Mirror(
+            url = "https://pelotas.pro/",
+            label = "Alternativa 13",
+            isBuiltIn = true
+        ),
+        Mirror(
+            url = "https://futbol-libre.app/futbollibre",
+            label = "Alternativa 14",
+            isBuiltIn = true
+        ),
+        Mirror(
+            url = "https://vivogoal.space/",
+            label = "Alternativa 15",
             isBuiltIn = true
         )
     )
@@ -102,7 +167,15 @@ object MirrorSelector {
     }
 
     fun allowedHosts(mirrors: List<Mirror>): Set<String> =
-        mirrors.mapNotNullTo(LinkedHashSet()) { UrlValidator.extractHost(it.url) }
+        mirrors.mapNotNullTo(LinkedHashSet()) { mirror ->
+            val host = UrlValidator.extractHost(mirror.url) ?: return@mapNotNullTo null
+            normalizeAllowedHost(host)
+        }
+
+    private fun normalizeAllowedHost(host: String): String {
+        val withoutWww = host.removePrefix("www.")
+        return if (host.startsWith("www.") && withoutWww.contains('.')) withoutWww else host
+    }
 
     fun addCustomMirror(
         rawCustomUrls: List<String>,

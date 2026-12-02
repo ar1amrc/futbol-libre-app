@@ -14,9 +14,22 @@
 6. **Direcciones alternativas**: lista predefinida de espejos y menú de ajustes en la TV para añadir, editar o seleccionar direcciones, con aviso y cambio rápido si la dirección activa falla.
 
 ### Direcciones predefinidas
-- **Principal:** `https://futbol-libre.app/futbollibre`
+- **Principal:** `https://futbol-libre.cam/`
 - **Alternativa 1:** `https://futbolvivo.tv/`
-- **Alternativa 2:** `https://futbol-libre.cam/`
+- **Alternativa 2:** `https://futbollibregd.net/`
+- **Alternativa 3:** `https://librefutbol.com.es/`
+- **Alternativa 4:** `https://tarjetaroja.pics/`
+- **Alternativa 5:** `https://tarjetarojaonline.club/`
+- **Alternativa 6:** `https://pirlotv.la/home.php`
+- **Alternativa 7:** `https://pirlotvonline.co/`
+- **Alternativa 8:** `https://www.pirlotvlive.click/`
+- **Alternativa 9:** `https://rojadirectaenvivotv.uno/`
+- **Alternativa 10:** `https://www.rojadirectatv.city/`
+- **Alternativa 11:** `https://rojadirectaya.com/`
+- **Alternativa 12:** `https://www.rojadirectv.co/`
+- **Alternativa 13:** `https://pelotas.pro/`
+- **Alternativa 14:** `https://futbol-libre.app/futbollibre`
+- **Alternativa 15:** `https://vivogoal.space/`
 
 ## 3. Fuera de Alcance (v1)
 - Publicación en Google Play Store o Amazon Appstore.
