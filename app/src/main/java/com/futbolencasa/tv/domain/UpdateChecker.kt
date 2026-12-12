@@ -2,11 +2,14 @@ package com.futbolencasa.tv.domain
 
 import com.futbolencasa.tv.domain.model.AvailableUpdate
 import com.futbolencasa.tv.domain.model.GitHubRelease
+import com.futbolencasa.tv.domain.model.ReleaseAsset
 import com.futbolencasa.tv.domain.model.SemanticVersion
 import com.futbolencasa.tv.domain.model.UpdateCheckOutcome
 import java.util.Locale
 
 object UpdateChecker {
+
+    const val DEFAULT_REPO_WEB_URL = "https://github.com/ar1amrc/futbol-libre-app"
 
     val ALLOWED_GITHUB_HOSTS: Set<String> = setOf(
         "api.github.com",
@@ -48,6 +51,56 @@ object UpdateChecker {
         }
         val host = UrlValidator.extractHost(rawUrl) ?: return false
         return host in ALLOWED_GITHUB_HOSTS
+    }
+
+    fun parseReleaseTagFromRedirectUrl(locationUrl: String?): String? {
+        if (!isAllowedGitHubUrl(locationUrl) || UrlValidator.extractHost(locationUrl) != "github.com") {
+            return null
+        }
+        val cleanPath = locationUrl!!.substringBefore('#').substringBefore('?')
+        val marker = "/releases/tag/"
+        val markerIndex = cleanPath.indexOf(marker)
+        if (markerIndex < 0) {
+            return null
+        }
+        val candidate = cleanPath.substring(markerIndex + marker.length).trimEnd('/')
+        if (candidate.isEmpty() || candidate.contains('/')) {
+            return null
+        }
+        val parsed = parseVersion(candidate) ?: return null
+        return "v${parsed.asString()}"
+    }
+
+    fun buildFallbackRelease(
+        tagName: String?,
+        repoBaseUrl: String = DEFAULT_REPO_WEB_URL
+    ): GitHubRelease? {
+        val ver = parseVersion(tagName) ?: return null
+        if (!isAllowedGitHubUrl(repoBaseUrl) || UrlValidator.extractHost(repoBaseUrl) != "github.com") {
+            return null
+        }
+        val tag = "v${ver.asString()}"
+        val base = repoBaseUrl.trimEnd('/')
+        val apkName = "futbol-en-casa-$tag.apk"
+        return GitHubRelease(
+            tagName = tag,
+            name = tag,
+            body = "",
+            isDraft = false,
+            isPrerelease = false,
+            assets = listOf(
+                ReleaseAsset(
+                    name = apkName,
+                    downloadUrl = "$base/releases/download/$tag/$apkName",
+                    sizeBytes = -1L
+                ),
+                ReleaseAsset(
+                    name = "SHA256SUMS.txt",
+                    downloadUrl = "$base/releases/download/$tag/SHA256SUMS.txt",
+                    sizeBytes = -1L
+                )
+            )
+        )
     }
 
     fun evaluateRelease(
@@ -174,12 +227,11 @@ object UpdateChecker {
     fun shouldShowAutoPrompt(
         isFullscreenVideo: Boolean,
         isMenuOpen: Boolean,
-        isErrorVisible: Boolean,
+        @Suppress("UNUSED_PARAMETER") isErrorVisible: Boolean,
         isSettingsOpen: Boolean,
         isDismissedThisSession: Boolean
     ): Boolean = !isFullscreenVideo &&
         !isMenuOpen &&
-        !isErrorVisible &&
         !isSettingsOpen &&
         !isDismissedThisSession
 

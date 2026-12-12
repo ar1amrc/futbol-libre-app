@@ -172,8 +172,71 @@ class UpdateCheckerTest {
         )
         assertFalse(UpdateChecker.shouldShowAutoPrompt(true, false, false, false, false))
         assertFalse(UpdateChecker.shouldShowAutoPrompt(false, true, false, false, false))
-        assertFalse(UpdateChecker.shouldShowAutoPrompt(false, false, true, false, false))
+        assertTrue(UpdateChecker.shouldShowAutoPrompt(false, false, true, false, false))
         assertFalse(UpdateChecker.shouldShowAutoPrompt(false, false, false, true, false))
         assertFalse(UpdateChecker.shouldShowAutoPrompt(false, false, false, false, true))
+    }
+
+    @Test
+    fun parsesReleaseTagFromOfficialGitHubRedirectUrlAndRejectsUnsafeUrls() {
+        assertEquals(
+            "v1.4.0",
+            UpdateChecker.parseReleaseTagFromRedirectUrl(
+                "https://github.com/ar1amrc/futbol-libre-app/releases/tag/v1.4.0"
+            )
+        )
+        assertEquals(
+            "v1.4.0",
+            UpdateChecker.parseReleaseTagFromRedirectUrl(
+                "https://github.com/ar1amrc/futbol-libre-app/releases/tag/v1.4.0/?foo=1#top"
+            )
+        )
+
+        listOf(
+            null,
+            "",
+            "   ",
+            "http://github.com/ar1amrc/futbol-libre-app/releases/tag/v1.4.0",
+            "https://evil.com/ar1amrc/futbol-libre-app/releases/tag/v1.4.0",
+            "https://github.com/ar1amrc/futbol-libre-app/releases/latest",
+            "https://github.com/ar1amrc/futbol-libre-app/releases/tag/v1.4.0-beta.1",
+            "https://github.com/ar1amrc/futbol-libre-app/releases/tag/latest",
+            "https://github.com/ar1amrc/futbol-libre-app/releases/tag/v1.4.0/extra"
+        ).forEach { invalid ->
+            assertNull(
+                "Debe rechazar redirección inválida: $invalid",
+                UpdateChecker.parseReleaseTagFromRedirectUrl(invalid)
+            )
+        }
+    }
+
+    @Test
+    fun buildsFallbackReleaseWithOfficialDeterministicAssetUrls() {
+        val release = UpdateChecker.buildFallbackRelease("v1.4.0")
+        assertTrue(release != null)
+        release!!
+        assertFalse(release.isDraft)
+        assertFalse(release.isPrerelease)
+
+        val outcome = UpdateChecker.evaluateRelease(
+            currentVersionRaw = "1.3.0",
+            release = release,
+            skippedVersionRaw = null,
+            isManualCheck = false
+        )
+        assertTrue(outcome is UpdateCheckOutcome.UpdateAvailable)
+        val update = (outcome as UpdateCheckOutcome.UpdateAvailable).update
+        assertEquals("futbol-en-casa-v1.4.0.apk", update.apkName)
+        assertEquals(
+            "https://github.com/ar1amrc/futbol-libre-app/releases/download/v1.4.0/futbol-en-casa-v1.4.0.apk",
+            update.apkUrl
+        )
+        assertEquals(
+            "https://github.com/ar1amrc/futbol-libre-app/releases/download/v1.4.0/SHA256SUMS.txt",
+            update.checksumsUrl
+        )
+
+        assertNull(UpdateChecker.buildFallbackRelease("beta"))
+        assertNull(UpdateChecker.buildFallbackRelease("v1.4.0", "https://evil.com/repo"))
     }
 }

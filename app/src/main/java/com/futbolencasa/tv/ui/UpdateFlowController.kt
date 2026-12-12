@@ -66,6 +66,7 @@ class UpdateFlowController(
     private var isDismissedThisSession = false
     private var waitingInstallPermission = false
     private var currentUpdate: AvailableUpdate? = null
+    private var deferredAutoUpdate: AvailableUpdate? = null
     private var pendingApkFile: File? = null
 
     val isOverlayVisible: Boolean
@@ -110,7 +111,10 @@ class UpdateFlowController(
                 ) {
                     is UpdateCheckOutcome.UpdateAvailable -> {
                         if (isManual || (canShowAutoPrompt() && !isDismissedThisSession)) {
+                            deferredAutoUpdate = null
                             showPromptState(outcome.update, allowSkip = !isManual)
+                        } else if (!isManual && !isDismissedThisSession) {
+                            deferredAutoUpdate = outcome.update
                         }
                     }
                     is UpdateCheckOutcome.UpToDate -> {
@@ -142,6 +146,7 @@ class UpdateFlowController(
         } else {
             if (updatePromptActions.visibility == View.VISIBLE) {
                 isDismissedThisSession = true
+                deferredAutoUpdate = null
             }
             waitingInstallPermission = false
             hideOverlay()
@@ -149,15 +154,30 @@ class UpdateFlowController(
         return true
     }
 
-    fun onResume() {
-        if (isInactive() || !waitingInstallPermission) {
+    fun showDeferredUpdateIfReady() {
+        if (isInactive() || isOverlayVisible || isDownloading || isDismissedThisSession) {
             return
         }
-        val apkFile = pendingApkFile
-        if (apkFile != null && apkFile.exists() && activity.packageManager.canRequestPackageInstalls()) {
-            waitingInstallPermission = false
-            launchApkInstaller(apkFile)
+        val pending = deferredAutoUpdate ?: return
+        if (canShowAutoPrompt()) {
+            deferredAutoUpdate = null
+            showPromptState(pending, allowSkip = true)
         }
+    }
+
+    fun onResume() {
+        if (isInactive()) {
+            return
+        }
+        if (waitingInstallPermission) {
+            val apkFile = pendingApkFile
+            if (apkFile != null && apkFile.exists() && activity.packageManager.canRequestPackageInstalls()) {
+                waitingInstallPermission = false
+                launchApkInstaller(apkFile)
+            }
+            return
+        }
+        showDeferredUpdateIfReady()
     }
 
     fun destroy() {
@@ -172,11 +192,13 @@ class UpdateFlowController(
             currentUpdate?.let { startDownload(it) }
         }
         updateLaterButton.setOnClickListener {
+            deferredAutoUpdate = null
             isDismissedThisSession = true
             hideOverlay()
         }
         updateSkipButton.setOnClickListener {
             currentUpdate?.let { updatePreferences.setSkippedVersion(it.newVersion.asString()) }
+            deferredAutoUpdate = null
             isDismissedThisSession = true
             hideOverlay()
         }
@@ -242,6 +264,7 @@ class UpdateFlowController(
         if (isDownloading) {
             return
         }
+        deferredAutoUpdate = null
         currentUpdate = update
         pendingApkFile = null
         waitingInstallPermission = false

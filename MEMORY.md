@@ -2,9 +2,9 @@
 Memoria dinámica entre sesiones. Máximo ~50 líneas: resume o elimina lo que ya no aporte.
 
 ## Estado actual
-- Fase: Fase 3 en curso — Spec `015-fixes-reproductor-antipopups-y-enlaces-externos` (`v1.4.0`, `versionCode = 10`) completada, verificada en Fire TV (`192.168.1.12:5555`) y publicada en GitHub Releases con tag `v1.4.0` (`specs/001..015` completadas).
-- Últimas releases publicadas en GitHub: `1.1.0` (`758f376`, tag `v1.1.0`), `1.3.0` (`e7e36c6`, tag `v1.3.0`), `1.4.0` (tag `v1.4.0`).
-- Novedades recientes (`1.2.0`–`1.4.0`): 25 espejos verificados (`tarjetaroja.pics` Principal), fixes de vídeo en modales/fullscreen Fire TV, watchdog `10 s`, unión embebida+remota de blocklist, anti-popups/cargadores y modal en doble intento (`<= 12 s`).
+- Fase: Fase 3 en curso — Spec `016-fix-auto-actualizacion-sin-rate-limit` (`v1.4.1`, `versionCode = 11`) completada y publicada en GitHub Releases con tag `v1.4.1` (`specs/001..016` completadas).
+- Últimas releases publicadas en GitHub: `1.3.0` (`e7e36c6`, tag `v1.3.0`), `1.4.0` (`663df19`, tag `v1.4.0`), `1.4.1` (tag `v1.4.1`).
+- Novedades recientes (`1.4.0`–`1.4.1`): 25 espejos (`tarjetaroja.pics` Principal), modales Fire TV, watchdog `10 s`, unión de blocklist, anti-popups y auto-actualización resiliente sin rate-limit API (`HEAD /releases/latest` + cola diferida).
 
 ## Decisiones (y por qué)
 - **Enfoque WebView envoltorio**: abre la web a pantalla completa con mando y bloqueo; se descartó app con UI propia + scraping por fragilidad.

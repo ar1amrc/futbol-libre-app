@@ -2,6 +2,17 @@
 
 Todos los cambios relevantes de **Fútbol en Casa** se documentan en este archivo siguiendo el formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.4.1] - 2026-12-12 — Auto-actualización resiliente sin rate-limit de API GitHub
+
+### Añadido
+- Respaldo sin límite de cuota REST en `GitHubUpdateClient.fetchLatestReleaseFromWebRedirect` (`HEAD` sin redirecciones automáticas sobre `https://github.com/ar1amrc/futbol-libre-app/releases/latest`) junto con los helpers puros `UpdateChecker.parseReleaseTagFromRedirectUrl` y `UpdateChecker.buildFallbackRelease` (`UpdateCheckerTest`) manteniendo la lista blanca `ALLOWED_GITHUB_HOSTS` y la verificación `SHA-256`.
+- Cola diferida `deferredAutoUpdate` y método `showDeferredUpdateIfReady()` en `ui/UpdateFlowController.kt` conectados al cierre del menú rápido, modal de redirección/enlace, salida de pantalla completa y `onResume()` en `MainActivity.kt`.
+
+### Corregido y cambiado
+- Habilitación del aviso automático de actualización cuando `errorOverlay` está visible (`UpdateChecker.shouldShowAutoPrompt`).
+- Ampliación de `readTimeout` en la descarga del APK a `25_000 ms` (`DOWNLOAD_READ_TIMEOUT_MS`) en `GitHubUpdateClient.downloadAndVerifyApk`.
+- Versión actualizada a **`1.4.1`** (`versionCode = 11`) en `app/build.gradle.kts`.
+
 ## [1.4.0] - 2026-12-12 — Fixes de vídeo en modales Fire TV, anti-popups, watchdog y 25 espejos activos
 
 ### Añadido

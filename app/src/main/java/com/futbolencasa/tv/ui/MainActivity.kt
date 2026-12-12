@@ -818,6 +818,7 @@ class MainActivity : Activity() {
             if (!tvWebChromeClient.isFullscreenActive) {
                 webView.scrollTo(savedScrollX, savedScrollY)
                 webView.evaluateJavascript(FullscreenScript.RESTORE_SCROLL_AFTER_FULLSCREEN_JS, null)
+                updateFlowController.showDeferredUpdateIfReady()
             }
         }
     }
@@ -982,6 +983,7 @@ class MainActivity : Activity() {
         } else {
             webView.requestFocus()
         }
+        updateFlowController.showDeferredUpdateIfReady()
     }
 
     private fun showErrorOverlay(error: WebError) {
@@ -1673,6 +1675,9 @@ class MainActivity : Activity() {
                     errorOverlay.visibility == View.VISIBLE ->
                         retryButton.post { retryButton.requestFocus() }
                     else -> webView.requestFocus()
+                }
+                if (quickMenuOverlay.visibility != View.VISIBLE) {
+                    updateFlowController.showDeferredUpdateIfReady()
                 }
             }
         }

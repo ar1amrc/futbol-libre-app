@@ -23,7 +23,11 @@ sealed class ApkDownloadResult {
 
 class GitHubUpdateClient {
 
-    fun fetchLatestRelease(currentVersionName: String): GitHubRelease? {
+    fun fetchLatestRelease(currentVersionName: String): GitHubRelease? =
+        fetchLatestReleaseFromApi(currentVersionName)
+            ?: fetchLatestReleaseFromWebRedirect(currentVersionName)
+
+    private fun fetchLatestReleaseFromApi(currentVersionName: String): GitHubRelease? {
         var connection: HttpsURLConnection? = null
         return try {
             connection = openValidatedConnection(
@@ -36,6 +40,35 @@ class GitHubUpdateClient {
             }
             val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
             parseReleaseJson(body)
+        } catch (_: Exception) {
+            null
+        } finally {
+            connection?.disconnect()
+        }
+    }
+
+    private fun fetchLatestReleaseFromWebRedirect(currentVersionName: String): GitHubRelease? {
+        if (!UpdateChecker.isAllowedGitHubUrl(LATEST_RELEASE_WEB_URL)) {
+            return null
+        }
+        var connection: HttpsURLConnection? = null
+        return try {
+            connection = (URL(LATEST_RELEASE_WEB_URL).openConnection() as? HttpsURLConnection)
+                ?: return null
+            connection.instanceFollowRedirects = false
+            connection.connectTimeout = CONNECT_TIMEOUT_MS
+            connection.readTimeout = READ_TIMEOUT_MS
+            connection.requestMethod = "HEAD"
+            connection.setRequestProperty("Accept", "text/html,*/*")
+            connection.setRequestProperty("User-Agent", "FutbolEnCasa-TV/$currentVersionName")
+
+            if (connection.responseCode !in REDIRECT_CODES) {
+                return null
+            }
+            val location = connection.getHeaderField("Location") ?: return null
+            val resolvedUrl = URI(LATEST_RELEASE_WEB_URL).resolve(location).toString()
+            val tag = UpdateChecker.parseReleaseTagFromRedirectUrl(resolvedUrl) ?: return null
+            UpdateChecker.buildFallbackRelease(tag)
         } catch (_: Exception) {
             null
         } finally {
@@ -72,7 +105,8 @@ class GitHubUpdateClient {
             connection = openValidatedConnection(
                 initialUrl = update.apkUrl,
                 accept = "application/octet-stream",
-                userAgent = userAgent
+                userAgent = userAgent,
+                readTimeoutMs = DOWNLOAD_READ_TIMEOUT_MS
             )
             if (connection.responseCode != HttpsURLConnection.HTTP_OK) {
                 return ApkDownloadResult.NetworkError
@@ -177,7 +211,8 @@ class GitHubUpdateClient {
     private fun openValidatedConnection(
         initialUrl: String,
         accept: String,
-        userAgent: String
+        userAgent: String,
+        readTimeoutMs: Int = READ_TIMEOUT_MS
     ): HttpsURLConnection {
         var currentUrl = initialUrl
         for (redirectCount in 0..MAX_REDIRECTS) {
@@ -188,7 +223,7 @@ class GitHubUpdateClient {
                 ?: throw IOException("Expected HTTPS connection")
             connection.instanceFollowRedirects = false
             connection.connectTimeout = CONNECT_TIMEOUT_MS
-            connection.readTimeout = READ_TIMEOUT_MS
+            connection.readTimeout = readTimeoutMs
             connection.requestMethod = "GET"
             connection.setRequestProperty("Accept", accept)
             connection.setRequestProperty("User-Agent", userAgent)
@@ -242,9 +277,11 @@ class GitHubUpdateClient {
     companion object {
         const val LATEST_RELEASE_API_URL =
             "https://api.github.com/repos/ar1amrc/futbol-libre-app/releases/latest"
+        const val LATEST_RELEASE_WEB_URL = "${UpdateChecker.DEFAULT_REPO_WEB_URL}/releases/latest"
 
         private const val CONNECT_TIMEOUT_MS = 8_000
         private const val READ_TIMEOUT_MS = 10_000
+        private const val DOWNLOAD_READ_TIMEOUT_MS = 25_000
         private const val MAX_REDIRECTS = 5
         private val REDIRECT_CODES = setOf(301, 302, 303, 307, 308)
     }
