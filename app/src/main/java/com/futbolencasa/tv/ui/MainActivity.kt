@@ -60,10 +60,13 @@ import com.futbolencasa.tv.domain.CursorState
 import com.futbolencasa.tv.domain.DesktopUserAgent
 import com.futbolencasa.tv.domain.DeviceCompatibilityProfile
 import com.futbolencasa.tv.domain.DevicePlatformPolicy
+import com.futbolencasa.tv.domain.ExternalAttemptState
+import com.futbolencasa.tv.domain.ExternalWindowPromptPolicy
 import com.futbolencasa.tv.domain.FullscreenTriggerResult
 import com.futbolencasa.tv.domain.MirrorMutationResult
 import com.futbolencasa.tv.domain.MirrorRedirectPolicy
 import com.futbolencasa.tv.domain.MirrorValidationError
+import com.futbolencasa.tv.domain.PendingExternalLinkCandidate
 import com.futbolencasa.tv.domain.PendingRedirectCandidate
 import com.futbolencasa.tv.domain.RemoteKeyMapper
 import com.futbolencasa.tv.domain.RequestFilter
@@ -74,6 +77,7 @@ import com.futbolencasa.tv.domain.model.FilterDecision
 import com.futbolencasa.tv.domain.model.RemoteAction
 import com.futbolencasa.tv.domain.model.RemoteKey
 import com.futbolencasa.tv.domain.model.WarpTunnelState
+import com.futbolencasa.tv.web.AdOverlayNeutralizerScript
 import com.futbolencasa.tv.web.FullscreenScript
 import com.futbolencasa.tv.web.TvLayoutStyleScript
 import com.futbolencasa.tv.web.TvWebChromeClient
@@ -106,6 +110,7 @@ class MainActivity : Activity() {
     private lateinit var menuWarpButton: Button
     private lateinit var menuExitButton: Button
     private lateinit var redirectConfirmOverlay: FrameLayout
+    private lateinit var redirectConfirmTitle: TextView
     private lateinit var redirectConfirmDetail: TextView
     private lateinit var redirectAddButton: Button
     private lateinit var redirectBlockButton: Button
@@ -128,6 +133,14 @@ class MainActivity : Activity() {
     private val hideCursorRunnable = Runnable { cursorOverlay.visibility = View.GONE }
     private val autoFullscreenRunnable = Runnable { evaluateAutoFullscreen() }
     private val applyLayoutFixRunnable = Runnable { applyTvWebLayoutFix() }
+    private val alignSurfaceRunnable = Runnable { alignFullscreenSurfaceChild() }
+    private val modalTransparencyRecheckRunnable = Runnable { applyModalVideoTransparencyIfNeeded() }
+    private val loadStartTimeoutRunnable = Runnable { handleLoadStartTimeout() }
+    private val hideWebViewForFullscreenRunnable = Runnable {
+        if (tvWebChromeClient.isFullscreenActive && isWebViewAvailable && !isDestroyed && !isFinishing) {
+            webView.visibility = View.INVISIBLE
+        }
+    }
     private val backLongPressRunnable = Runnable { handleBackLongPressTimeout() }
     private val showRedirectPromptRunnable = Runnable { showPendingRedirectModalIfReady() }
     private val consumedKeyCodes = mutableSetOf<Int>()
@@ -140,11 +153,15 @@ class MainActivity : Activity() {
     @Volatile
     private var isAdBlockEnabled: Boolean = true
     private var isWarpRegistering: Boolean = false
+    private var isAwaitingPageStart: Boolean = false
+    private var isFixedVideoModalOpen: Boolean = false
     private var isWebViewAvailable: Boolean = true
     private var lastObservedWarpGeneration: Long = WarpTunnelController.getNetworkGeneration()
     private var backPressState: BackPressState = BackLongPressPolicy.reset()
     private var pendingRedirectCandidate: PendingRedirectCandidate? = null
     private var activeRedirectCandidate: PendingRedirectCandidate? = null
+    private var externalAttemptState: ExternalAttemptState = ExternalAttemptState()
+    private var activeExternalLinkCandidate: PendingExternalLinkCandidate? = null
     private var consumedRedirectBackPress: Boolean = false
 
     private val warpStateListener: (WarpTunnelState) -> Unit = {
@@ -297,6 +314,7 @@ class MainActivity : Activity() {
     override fun onPause() {
         resetBackLongPressTracking()
         cancelPendingRedirectPrompt()
+        cancelLoadStartWatchdog()
         if (isWebViewAvailable) {
             webView.onPause()
         }
@@ -321,6 +339,10 @@ class MainActivity : Activity() {
         mainHandler.removeCallbacks(hideExitHintRunnable)
         mainHandler.removeCallbacks(hideCursorRunnable)
         cancelPendingLayoutFix()
+        cancelPendingSurfaceAlignment()
+        cancelPendingModalTransparencyRecheck()
+        cancelLoadStartWatchdog()
+        mainHandler.removeCallbacks(hideWebViewForFullscreenRunnable)
         cancelPendingAutoFullscreen()
         closeRedirectConfirmModal(restoreFocus = false)
         webView.setOnHierarchyChangeListener(null)
@@ -517,6 +539,7 @@ class MainActivity : Activity() {
         menuWarpButton = findViewById(R.id.menuWarpButton)
         menuExitButton = findViewById(R.id.menuExitButton)
         redirectConfirmOverlay = findViewById(R.id.redirectConfirmOverlay)
+        redirectConfirmTitle = findViewById(R.id.redirectConfirmTitle)
         redirectConfirmDetail = findViewById(R.id.redirectConfirmDetail)
         redirectAddButton = findViewById(R.id.redirectAddButton)
         redirectBlockButton = findViewById(R.id.redirectBlockButton)
@@ -576,19 +599,24 @@ class MainActivity : Activity() {
             requestFilter = requestFilter,
             isAdBlockEnabled = { isAdBlockEnabled },
             onLoadingChanged = { isLoading ->
+                cancelLoadStartWatchdog()
                 if (isLoading) {
+                    isFixedVideoModalOpen = false
                     resetAutoFullscreenForNewPage()
                 }
                 loadingBar.visibility = if (isLoading) View.VISIBLE else View.GONE
             },
             onMainFrameLoaded = {
+                cancelLoadStartWatchdog()
                 hideErrorOverlay()
                 scheduleTvWebLayoutFix()
             },
             onMainFrameError = { error ->
+                cancelLoadStartWatchdog()
                 showErrorOverlay(error)
             },
-            onMirrorRedirectLoaded = ::scheduleRedirectConfirmation
+            onMirrorRedirectLoaded = ::scheduleRedirectConfirmation,
+            onBlockedExternalMainNavigation = ::handleBlockedExternalAttempt
         )
         tvWebChromeClient = TvWebChromeClient(
             onProgressChanged = { progress ->
@@ -602,7 +630,9 @@ class MainActivity : Activity() {
         webView.webChromeClient = tvWebChromeClient
         webView.setDownloadListener { _, _, _, _, _ -> }
         webView.setOnScrollChangeListener { _, scrollX, scrollY, _, _ ->
-            if (tvWebChromeClient.isFullscreenActive && (scrollX != 0 || scrollY != 0)) {
+            if ((tvWebChromeClient.isFullscreenActive || isFixedVideoModalOpen) &&
+                (scrollX != 0 || scrollY != 0)
+            ) {
                 webView.scrollTo(0, 0)
             }
         }
@@ -610,6 +640,7 @@ class MainActivity : Activity() {
             override fun onChildViewAdded(parent: View?, child: View?) {
                 if (child is SurfaceView || child is TextureView) {
                     scheduleAutoFullscreenCheck()
+                    applyModalVideoTransparencyWithRecheck()
                 }
             }
 
@@ -683,10 +714,18 @@ class MainActivity : Activity() {
             finish()
         }
         redirectAddButton.setOnClickListener {
-            handleAddRedirectMirror()
+            if (activeExternalLinkCandidate != null) {
+                handleAllowExternalLink()
+            } else {
+                handleAddRedirectMirror()
+            }
         }
         redirectBlockButton.setOnClickListener {
-            handleBlockRedirectHost()
+            if (activeExternalLinkCandidate != null) {
+                handleBlockExternalLink()
+            } else {
+                handleBlockRedirectHost()
+            }
         }
         redirectCloseButton.setOnClickListener {
             dismissRedirectConfirmModal()
@@ -724,6 +763,7 @@ class MainActivity : Activity() {
         savedScrollY = webView.scrollY
         if (deviceProfile.requiresFullscreenSurfaceAlignment) {
             webView.scrollTo(0, 0)
+            webView.evaluateJavascript(FullscreenScript.RESET_SCROLL_FOR_FULLSCREEN_JS, null)
 
             if (webView.viewTreeObserver.isAlive) {
                 webView.viewTreeObserver.removeOnPreDrawListener(fullscreenPreDrawListener)
@@ -731,6 +771,9 @@ class MainActivity : Activity() {
             }
         }
 
+        if (deviceProfile.requiresTransparentWebView) {
+            clearOpaqueCustomViewBackgrounds(view)
+        }
         fullscreenContainer.removeAllViews()
         fullscreenContainer.addView(
             view,
@@ -740,17 +783,26 @@ class MainActivity : Activity() {
             )
         )
         fullscreenContainer.visibility = View.VISIBLE
-        webView.visibility = View.INVISIBLE
+        mainHandler.removeCallbacks(hideWebViewForFullscreenRunnable)
+        if (!deviceProfile.requiresTransparentWebView) {
+            mainHandler.postDelayed(hideWebViewForFullscreenRunnable, FULLSCREEN_HIDE_WEBVIEW_DELAY_MS)
+        }
         updateWebViewFocusability()
         hideSystemBars()
         if (deviceProfile.requiresFullscreenSurfaceAlignment) {
             alignFullscreenSurfaceChild()
             webView.post { alignFullscreenSurfaceChild() }
+            cancelPendingSurfaceAlignment()
+            mainHandler.postDelayed(alignSurfaceRunnable, SURFACE_ALIGN_RECHECK_FAST_MS)
+            mainHandler.postDelayed(alignSurfaceRunnable, SURFACE_ALIGN_RECHECK_SLOW_MS)
+            mainHandler.postDelayed(alignSurfaceRunnable, SURFACE_ALIGN_RECHECK_EXTRA_MS)
         }
     }
 
     private fun exitFullscreenVideo() {
         cancelPendingAutoFullscreen()
+        cancelPendingSurfaceAlignment()
+        mainHandler.removeCallbacks(hideWebViewForFullscreenRunnable)
         autoFullscreenState = AutoFullscreenPolicy.onManualFullscreenExit(autoFullscreenState)
         if (webView.viewTreeObserver.isAlive) {
             webView.viewTreeObserver.removeOnPreDrawListener(fullscreenPreDrawListener)
@@ -765,6 +817,7 @@ class MainActivity : Activity() {
         webView.post {
             if (!tvWebChromeClient.isFullscreenActive) {
                 webView.scrollTo(savedScrollX, savedScrollY)
+                webView.evaluateJavascript(FullscreenScript.RESTORE_SCROLL_AFTER_FULLSCREEN_JS, null)
             }
         }
     }
@@ -776,13 +829,37 @@ class MainActivity : Activity() {
         if (webView.scrollX != 0 || webView.scrollY != 0) {
             webView.scrollTo(0, 0)
         }
-        for (i in 0 until webView.childCount) {
-            val child = webView.getChildAt(i)
+        alignSurfaceViewsInGroup(webView)
+        alignSurfaceViewsInGroup(fullscreenContainer)
+    }
+
+    private fun alignSurfaceViewsInGroup(group: ViewGroup) {
+        for (i in 0 until group.childCount) {
+            val child = group.getChildAt(i)
             if (child is SurfaceView) {
+                val lp = child.layoutParams
+                if (lp is ViewGroup.MarginLayoutParams && (lp.leftMargin != 0 || lp.topMargin != 0)) {
+                    lp.leftMargin = 0
+                    lp.topMargin = 0
+                    child.layoutParams = lp
+                }
                 if (child.translationX != 0f) child.translationX = 0f
                 if (child.translationY != 0f) child.translationY = 0f
                 if (child.left != 0) child.offsetLeftAndRight(-child.left)
                 if (child.top != 0) child.offsetTopAndBottom(-child.top)
+            } else if (child is ViewGroup) {
+                alignSurfaceViewsInGroup(child)
+            }
+        }
+    }
+
+    private fun clearOpaqueCustomViewBackgrounds(view: View) {
+        if (view !is SurfaceView) {
+            view.setBackgroundColor(Color.TRANSPARENT)
+        }
+        if (view is ViewGroup) {
+            for (i in 0 until view.childCount) {
+                clearOpaqueCustomViewBackgrounds(view.getChildAt(i))
             }
         }
     }
@@ -803,12 +880,24 @@ class MainActivity : Activity() {
         }
         if (decision == FilterDecision.ALLOW) {
             loadSecureUrl(targetUrl)
+        } else if (requestFilter.isEligibleExternalLinkCandidate(
+                rawUrl = targetUrl,
+                currentMainUrl = currentMainUrl,
+                isUserGesture = true,
+                isAdBlockEnabled = isAdBlockEnabled
+            )
+        ) {
+            handleBlockedExternalAttempt(targetUrl)
         }
     }
 
     private fun loadSecureUrl(url: String, isMirrorEntry: Boolean = false) {
         cancelPendingRedirectPrompt()
+        cancelPendingModalTransparencyRecheck()
+        cancelLoadStartWatchdog()
+        isFixedVideoModalOpen = false
         closeRedirectConfirmModal(restoreFocus = false)
+        externalAttemptState = ExternalAttemptState()
         if (!UrlValidator.isAllowedHttpsUrl(url)) {
             showErrorOverlay(WebError.InvalidUrl)
             return
@@ -822,7 +911,10 @@ class MainActivity : Activity() {
         lastAttemptedUrl = url
         resetAutoFullscreenForNewPage()
         hideErrorOverlay()
+        loadingBar.progress = INITIAL_LOADING_PROGRESS
+        loadingBar.visibility = View.VISIBLE
         tvWebViewClient.prepareLoad(url, allowEntryRedirect = isMirrorEntry)
+        scheduleLoadStartWatchdog()
         webView.loadUrl(url)
     }
 
@@ -837,6 +929,9 @@ class MainActivity : Activity() {
             closeRedirectConfirmModal(restoreFocus = false)
             resetAutoFullscreenForNewPage()
             hideErrorOverlay()
+            loadingBar.progress = INITIAL_LOADING_PROGRESS
+            loadingBar.visibility = View.VISIBLE
+            scheduleLoadStartWatchdog()
             webView.reload()
         }
     }
@@ -976,7 +1071,7 @@ class MainActivity : Activity() {
         cursorState = result.state
         cursorOverlay.setCursorPosition(cursorState.x, cursorState.y)
         showCursorWithAutoHide()
-        if (result.scrollYDelta != 0 && !tvWebChromeClient.isFullscreenActive) {
+        if (result.scrollYDelta != 0 && !tvWebChromeClient.isFullscreenActive && !isFixedVideoModalOpen) {
             webView.scrollBy(0, result.scrollYDelta)
         }
     }
@@ -1194,6 +1289,7 @@ class MainActivity : Activity() {
         val state = WarpTunnelController.getState()
         if (state == WarpTunnelState.CONNECTED || state == WarpTunnelState.CONNECTING) {
             warpRepository.setAutoConnectEnabled(false)
+            cancelLoadStartWatchdog()
             webView.stopLoading()
             WarpTunnelController.disconnect(this) {
                 if (!isDestroyed && !isFinishing && isWebViewAvailable) {
@@ -1222,6 +1318,7 @@ class MainActivity : Activity() {
             return
         }
 
+        cancelLoadStartWatchdog()
         webView.stopLoading()
         connectOrRegisterWarpFromViewer()
     }
@@ -1312,6 +1409,7 @@ class MainActivity : Activity() {
         if (BuildConfig.DEBUG) {
             Log.d(TAG, "startWarpBeforeInitialLoad start")
         }
+        cancelLoadStartWatchdog()
         loadingBar.visibility = View.VISIBLE
         showTemporaryHint(R.string.warp_connecting_hint)
         WarpTunnelController.connect(this, profile) { result ->
@@ -1364,7 +1462,9 @@ class MainActivity : Activity() {
                 UrlValidator.canonicalKey(targetUrl) == UrlValidator.canonicalKey(activeMirrorUrl)
             loadSecureUrl(targetUrl, isMirrorEntry = isMirrorEntry)
         } else {
+            loadingBar.progress = INITIAL_LOADING_PROGRESS
             loadingBar.visibility = View.VISIBLE
+            scheduleLoadStartWatchdog()
             webView.reload()
         }
     }
@@ -1410,13 +1510,16 @@ class MainActivity : Activity() {
             return
         }
         pendingRedirectCandidate = null
+        activeExternalLinkCandidate = null
         activeRedirectCandidate = candidate
+        redirectConfirmTitle.setText(R.string.redirect_confirm_title)
         val originLabel = UrlValidator.extractHost(candidate.originMirrorUrl) ?: candidate.originMirrorUrl
         redirectConfirmDetail.text = getString(
             R.string.redirect_confirm_detail,
             originLabel,
             candidate.resolvedUrl
         )
+        redirectAddButton.setText(R.string.redirect_action_add)
         resetBackLongPressTracking()
         hideCursorVisually()
         hideExitHint()
@@ -1424,6 +1527,77 @@ class MainActivity : Activity() {
         redirectConfirmOverlay.visibility = View.VISIBLE
         updateWebViewFocusability()
         redirectAddButton.post { redirectAddButton.requestFocus() }
+    }
+
+    private fun handleBlockedExternalAttempt(targetUrl: String) {
+        if (!isWebViewAvailable || isDestroyed || isFinishing) {
+            return
+        }
+        val outcome = ExternalWindowPromptPolicy.onBlockedExternalAttempt(
+            state = externalAttemptState,
+            targetUrl = targetUrl,
+            nowMs = SystemClock.elapsedRealtime(),
+            dismissedHosts = dismissedRedirectHosts
+        )
+        externalAttemptState = outcome.nextState
+        val candidate = outcome.promptCandidate ?: return
+        val canShow = MirrorRedirectPolicy.shouldShowModalNow(
+            isFullscreenVideo = tvWebChromeClient.isFullscreenActive,
+            isMenuOpen = quickMenuOverlay.visibility == View.VISIBLE,
+            isErrorVisible = errorOverlay.visibility == View.VISIBLE,
+            isUpdateVisible = updateFlowController.isOverlayVisible,
+            isSettingsOpen = pendingSettingsReturn
+        ) && redirectConfirmOverlay.visibility != View.VISIBLE
+        if (!canShow) {
+            return
+        }
+        cancelPendingRedirectPrompt()
+        activeRedirectCandidate = null
+        activeExternalLinkCandidate = candidate
+        redirectConfirmTitle.setText(R.string.external_link_confirm_title)
+        redirectConfirmDetail.text = getString(
+            R.string.external_link_confirm_detail,
+            candidate.targetUrl
+        )
+        redirectAddButton.setText(R.string.external_link_action_open_and_add)
+        resetBackLongPressTracking()
+        hideCursorVisually()
+        hideExitHint()
+        cancelPendingAutoFullscreen()
+        redirectConfirmOverlay.visibility = View.VISIBLE
+        updateWebViewFocusability()
+        redirectAddButton.post { redirectAddButton.requestFocus() }
+    }
+
+    private fun handleAllowExternalLink() {
+        val candidate = activeExternalLinkCandidate ?: return
+        dismissedRedirectHosts.add(candidate.host)
+        mirrorRepository.addCustomMirror(candidate.rootMirrorUrl)
+        val allowedHosts = mirrorRepository.getAllowedHosts()
+        requestFilter.updateAllowedMirrorHosts(allowedHosts)
+        requestFilter.updateBlocklist(blocklistRepository.getEffectiveBlocklist(allowedHosts))
+        requestFilter.allowSessionHost(candidate.host)
+        closeRedirectConfirmModal(restoreFocus = false)
+        showTemporaryHint(getString(R.string.external_link_allowed_hint, candidate.host))
+        loadSecureUrl(candidate.targetUrl)
+    }
+
+    private fun handleBlockExternalLink() {
+        val candidate = activeExternalLinkCandidate ?: return
+        val allowedHosts = mirrorRepository.getAllowedHosts()
+        val result = blocklistRepository.addCustomDomain(candidate.host, allowedHosts)
+        val blockedSuccessfully = result is BlocklistMutationResult.Success ||
+            (result is BlocklistMutationResult.Failure && result.error == BlocklistDomainError.DUPLICATE)
+        dismissedRedirectHosts.add(candidate.host)
+        if (blockedSuccessfully) {
+            requestFilter.revokeSessionHost(candidate.host)
+            requestFilter.updateBlocklist(blocklistRepository.getEffectiveBlocklist(allowedHosts))
+            closeRedirectConfirmModal(restoreFocus = true)
+            showTemporaryHint(getString(R.string.redirect_blocked_hint, candidate.host))
+        } else {
+            closeRedirectConfirmModal(restoreFocus = true)
+            showTemporaryHint(getString(R.string.redirect_block_failed_hint, candidate.host))
+        }
     }
 
     private fun handleAddRedirectMirror() {
@@ -1478,11 +1652,15 @@ class MainActivity : Activity() {
         activeRedirectCandidate?.let { candidate ->
             dismissedRedirectHosts.add(candidate.resolvedHost)
         }
+        activeExternalLinkCandidate?.let { candidate ->
+            dismissedRedirectHosts.add(candidate.host)
+        }
         closeRedirectConfirmModal(restoreFocus = true)
     }
 
     private fun closeRedirectConfirmModal(restoreFocus: Boolean) {
         activeRedirectCandidate = null
+        activeExternalLinkCandidate = null
         consumedRedirectBackPress = false
         if (redirectConfirmOverlay.visibility != View.GONE) {
             redirectConfirmOverlay.visibility = View.GONE
@@ -1522,6 +1700,78 @@ class MainActivity : Activity() {
             return
         }
         webView.evaluateJavascript(TvLayoutStyleScript.APPLY_TV_LAYOUT_FIX_JS, null)
+        if (isAdBlockEnabled) {
+            webView.evaluateJavascript(AdOverlayNeutralizerScript.INSTALL_NEUTRALIZER_JS, null)
+        }
+        applyModalVideoTransparencyIfNeeded()
+    }
+
+    private fun applyModalVideoTransparencyWithRecheck() {
+        applyModalVideoTransparencyIfNeeded()
+        if (deviceProfile.requiresTransparentWebView) {
+            mainHandler.removeCallbacks(modalTransparencyRecheckRunnable)
+            mainHandler.postDelayed(modalTransparencyRecheckRunnable, MODAL_TRANSPARENCY_RECHECK_MS)
+        }
+    }
+
+    private fun applyModalVideoTransparencyIfNeeded() {
+        if (!isWebViewAvailable || isDestroyed || isFinishing) {
+            return
+        }
+        if (deviceProfile.requiresTransparentWebView) {
+            webView.evaluateJavascript(TvLayoutStyleScript.APPLY_MODAL_VIDEO_TRANSPARENCY_JS) { raw ->
+                if (!isWebViewAvailable || isDestroyed || isFinishing || raw == null) {
+                    return@evaluateJavascript
+                }
+                if (raw.contains("MODAL_ACTIVE")) {
+                    isFixedVideoModalOpen = true
+                    if (!tvWebChromeClient.isFullscreenActive &&
+                        (webView.scrollX != 0 || webView.scrollY != 0)
+                    ) {
+                        webView.scrollTo(0, 0)
+                    }
+                } else if (raw.contains("MODAL_RESTORED") ||
+                    raw.contains("TRANSPARENT_OK") ||
+                    raw.contains("FULL_VIEWPORT_CLEARED")
+                ) {
+                    isFixedVideoModalOpen = false
+                }
+            }
+        }
+    }
+
+    private fun cancelPendingModalTransparencyRecheck() {
+        mainHandler.removeCallbacks(modalTransparencyRecheckRunnable)
+    }
+
+    private fun scheduleLoadStartWatchdog() {
+        cancelLoadStartWatchdog()
+        isAwaitingPageStart = true
+        mainHandler.postDelayed(loadStartTimeoutRunnable, LOAD_START_TIMEOUT_MS)
+    }
+
+    private fun cancelLoadStartWatchdog() {
+        isAwaitingPageStart = false
+        mainHandler.removeCallbacks(loadStartTimeoutRunnable)
+    }
+
+    private fun handleLoadStartTimeout() {
+        if (!isAwaitingPageStart || !isWebViewAvailable || isDestroyed || isFinishing) {
+            return
+        }
+        isAwaitingPageStart = false
+        if (errorOverlay.visibility == View.VISIBLE) {
+            return
+        }
+        if (BuildConfig.DEBUG) {
+            Log.d(TAG, "loadStartTimeout url=$lastAttemptedUrl")
+        }
+        webView.stopLoading()
+        showErrorOverlay(WebError.Network(WebViewClient.ERROR_TIMEOUT))
+    }
+
+    private fun cancelPendingSurfaceAlignment() {
+        mainHandler.removeCallbacks(alignSurfaceRunnable)
     }
 
     private fun cancelPendingLayoutFix() {
@@ -1540,5 +1790,12 @@ class MainActivity : Activity() {
         private const val TAG = "MainActivity"
         private const val REQ_VPN_PERMISSION = 4012
         private const val LAYOUT_FIX_RECHECK_DELAY_MS = 700L
+        private const val SURFACE_ALIGN_RECHECK_FAST_MS = 150L
+        private const val SURFACE_ALIGN_RECHECK_SLOW_MS = 450L
+        private const val SURFACE_ALIGN_RECHECK_EXTRA_MS = 900L
+        private const val MODAL_TRANSPARENCY_RECHECK_MS = 300L
+        private const val FULLSCREEN_HIDE_WEBVIEW_DELAY_MS = 80L
+        private const val LOAD_START_TIMEOUT_MS = 10_000L
+        private const val INITIAL_LOADING_PROGRESS = 15
     }
 }

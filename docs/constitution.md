@@ -14,22 +14,31 @@
 6. **Direcciones alternativas**: lista predefinida de espejos y menú de ajustes en la TV para añadir, editar o seleccionar direcciones, con aviso y cambio rápido si la dirección activa falla.
 
 ### Direcciones predefinidas
-- **Principal:** `https://futbol-libre.cam/`
-- **Alternativa 1:** `https://futbolvivo.tv/`
-- **Alternativa 2:** `https://futbollibregd.net/`
-- **Alternativa 3:** `https://librefutbol.com.es/`
-- **Alternativa 4:** `https://tarjetaroja.pics/`
-- **Alternativa 5:** `https://tarjetarojaonline.club/`
-- **Alternativa 6:** `https://pirlotv.la/home.php`
-- **Alternativa 7:** `https://pirlotvonline.co/`
-- **Alternativa 8:** `https://www.pirlotvlive.click/`
-- **Alternativa 9:** `https://rojadirectaenvivotv.uno/`
-- **Alternativa 10:** `https://www.rojadirectatv.city/`
-- **Alternativa 11:** `https://rojadirectaya.com/`
-- **Alternativa 12:** `https://www.rojadirectv.co/`
-- **Alternativa 13:** `https://pelotas.pro/`
-- **Alternativa 14:** `https://futbol-libre.app/futbollibre`
-- **Alternativa 15:** `https://vivogoal.space/`
+- **Principal:** `https://tarjetaroja.pics/`
+- **Alternativa 1:** `https://tarjetaroja.loan/`
+- **Alternativa 2:** `https://futbolvivo.tv/`
+- **Alternativa 3:** `https://futbolalvivo.com/`
+- **Alternativa 4:** `https://futbollibregd.net/`
+- **Alternativa 5:** `https://futbollibre.ws/`
+- **Alternativa 6:** `https://librefutbol.com.es/`
+- **Alternativa 7:** `https://tarjetarojaonline.club/`
+- **Alternativa 8:** `https://tarjetaroja.blog/`
+- **Alternativa 9:** `https://pirlotv.la/home.php`
+- **Alternativa 10:** `https://pirlotvonline.co/`
+- **Alternativa 11:** `https://pirlotvonine.net/`
+- **Alternativa 12:** `https://www.pirlotvlive.click/`
+- **Alternativa 13:** `https://www.pirlotvweb.online/`
+- **Alternativa 14:** `https://rojadirectaenvivotv.uno/`
+- **Alternativa 15:** `https://rojadirectatv.direct/`
+- **Alternativa 16:** `https://www.rojadirectatv.city/`
+- **Alternativa 17:** `https://www.rojadirectatvlive.click/`
+- **Alternativa 18:** `https://rojadirectaya.com/`
+- **Alternativa 19:** `https://www.rojadirectv.co/`
+- **Alternativa 20:** `https://www.rojadirectv.sbs/`
+- **Alternativa 21:** `https://pelotas.pro/`
+- **Alternativa 22:** `https://pelotalibretv.my/`
+- **Alternativa 23:** `https://vivogoal.space/`
+- **Alternativa 24:** `https://vivogol.space/`
 
 ## 3. Fuera de Alcance (v1)
 - Publicación en Google Play Store o Amazon Appstore.

@@ -2,6 +2,8 @@ package com.futbolencasa.tv.domain
 
 import com.futbolencasa.tv.domain.model.FilterDecision
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RequestFilterTest {
@@ -70,11 +72,15 @@ class RequestFilterTest {
     fun decideNavigationMainFrameEnforcesMirrorAllowlistWhenActive() {
         assertEquals(
             FilterDecision.ALLOW,
-            filter.decideNavigation("https://futbol-libre.app/futbollibre", isForMainFrame = true, isAdBlockEnabled = true)
+            filter.decideNavigation("https://tarjetaroja.pics/", isForMainFrame = true, isAdBlockEnabled = true)
         )
         assertEquals(
             FilterDecision.ALLOW,
-            filter.decideNavigation("https://www.futbol-libre.app/x", isForMainFrame = true, isAdBlockEnabled = true)
+            filter.decideNavigation("https://www.tarjetaroja.pics/x", isForMainFrame = true, isAdBlockEnabled = true)
+        )
+        assertEquals(
+            FilterDecision.ALLOW,
+            filter.decideNavigation("https://tarjetaroja.loan/stream/espn", isForMainFrame = true, isAdBlockEnabled = true)
         )
         assertEquals(
             FilterDecision.ALLOW,
@@ -82,7 +88,19 @@ class RequestFilterTest {
         )
         assertEquals(
             FilterDecision.ALLOW,
-            filter.decideNavigation("https://futbol-libre.cam/canal", isForMainFrame = true, isAdBlockEnabled = true)
+            filter.decideNavigation("https://futbolalvivo.com/", isForMainFrame = true, isAdBlockEnabled = true)
+        )
+        assertEquals(
+            FilterDecision.ALLOW,
+            filter.decideNavigation("https://futbollibre.ws/", isForMainFrame = true, isAdBlockEnabled = true)
+        )
+        assertEquals(
+            FilterDecision.ALLOW,
+            filter.decideNavigation("https://tarjetaroja.blog/", isForMainFrame = true, isAdBlockEnabled = true)
+        )
+        assertEquals(
+            FilterDecision.ALLOW,
+            filter.decideNavigation("https://pirlotvonine.net/", isForMainFrame = true, isAdBlockEnabled = true)
         )
         assertEquals(
             FilterDecision.ALLOW,
@@ -90,7 +108,7 @@ class RequestFilterTest {
         )
         assertEquals(
             FilterDecision.ALLOW,
-            filter.decideNavigation("https://pirlotvlive.click/canal", isForMainFrame = true, isAdBlockEnabled = true)
+            filter.decideNavigation("https://www.pirlotvweb.online/", isForMainFrame = true, isAdBlockEnabled = true)
         )
         assertEquals(
             FilterDecision.ALLOW,
@@ -98,20 +116,40 @@ class RequestFilterTest {
         )
         assertEquals(
             FilterDecision.ALLOW,
+            filter.decideNavigation("https://rojadirectatv.direct/", isForMainFrame = true, isAdBlockEnabled = true)
+        )
+        assertEquals(
+            FilterDecision.ALLOW,
+            filter.decideNavigation("https://www.rojadirectatvlive.click/", isForMainFrame = true, isAdBlockEnabled = true)
+        )
+        assertEquals(
+            FilterDecision.ALLOW,
+            filter.decideNavigation("https://www.rojadirectv.sbs/", isForMainFrame = true, isAdBlockEnabled = true)
+        )
+        assertEquals(
+            FilterDecision.ALLOW,
             filter.decideNavigation("https://pelotas.pro/", isForMainFrame = true, isAdBlockEnabled = true)
+        )
+        assertEquals(
+            FilterDecision.ALLOW,
+            filter.decideNavigation("https://pelotalibretv.my/", isForMainFrame = true, isAdBlockEnabled = true)
         )
         assertEquals(
             FilterDecision.ALLOW,
             filter.decideNavigation("https://vivogoal.space/", isForMainFrame = true, isAdBlockEnabled = true)
         )
+        assertEquals(
+            FilterDecision.ALLOW,
+            filter.decideNavigation("https://vivogol.space/", isForMainFrame = true, isAdBlockEnabled = true)
+        )
 
         assertEquals(
             FilterDecision.BLOCK,
-            filter.decideNavigation("https://evilfutbol-libre.app/", isForMainFrame = true, isAdBlockEnabled = true)
+            filter.decideNavigation("https://eviltarjetaroja.pics/", isForMainFrame = true, isAdBlockEnabled = true)
         )
         assertEquals(
             FilterDecision.BLOCK,
-            filter.decideNavigation("https://futbol-libre.app.evil.com/", isForMainFrame = true, isAdBlockEnabled = true)
+            filter.decideNavigation("https://tarjetaroja.pics.evil.com/", isForMainFrame = true, isAdBlockEnabled = true)
         )
         assertEquals(
             FilterDecision.BLOCK,
@@ -403,6 +441,254 @@ class RequestFilterTest {
         assertEquals(
             FilterDecision.BLOCK,
             dynamicFilter.decideNavigation(targetCanal, isForMainFrame = true, isAdBlockEnabled = true)
+        )
+    }
+
+    @Test
+    fun adUrlPatternDetectionBlocksRotatingPopunderUrlsWithoutBlockingLegitimateLinks() {
+        val dynamicFilter = RequestFilter(blocklist)
+
+        assertTrue(dynamicFilter.isKnownAdUrlPattern("https://random-ad.xyz/4/abc?sub3=invoke_layer"))
+        assertTrue(dynamicFilter.isKnownAdUrlPattern("https://greatdexchange.com/jump/next.php?r=12326162"))
+        assertTrue(dynamicFilter.isKnownAdUrlPattern("https://nznoaaa1.com/click?trvid=17987"))
+        assertTrue(
+            dynamicFilter.isKnownAdUrlPattern(
+                "https://realizationnewestfangs.com/q3yj0q0s?mtbpbw=27&sub3=invoke_layer"
+            )
+        )
+        assertTrue(
+            dynamicFilter.isKnownAdUrlPattern(
+                "https://rotator.example/x?refer=a&scrWidth=960&scrHeight=540"
+            )
+        )
+        assertTrue(
+            dynamicFilter.isKnownAdUrlPattern(
+                "https://pub-9746c45096d24b90b61b3fe2fac89c85.r2.dev/aclib.js"
+            )
+        )
+        assertTrue(
+            dynamicFilter.isKnownAdUrlPattern(
+                "https://yamaexchange.com/script/suurl5.php?r=11345998"
+            )
+        )
+        assertTrue(
+            dynamicFilter.isKnownAdUrlPattern(
+                "https://luugy.com/5/12259330/?oo=1&js_build=iclick-v1.2041.0"
+            )
+        )
+        assertTrue(
+            dynamicFilter.isKnownAdUrlPattern(
+                "https://spendsdetachment.com/pixel/ase"
+            )
+        )
+        assertTrue(
+            dynamicFilter.isKnownAdUrlPattern(
+                "https://usrpubtrck.com/ut/hb.php?cb=0.88"
+            )
+        )
+        assertTrue(
+            dynamicFilter.isKnownAdUrlPattern(
+                "https://therocketlanguages.com/9/abc?uido=01a26b60"
+            )
+        )
+        assertTrue(
+            dynamicFilter.isKnownAdUrlPattern(
+                "https://avegogglerequest.com/46f04a69/invoke.js"
+            )
+        )
+        assertTrue(
+            dynamicFilter.isKnownAdUrlPattern(
+                "https://portalfluently.com/sfp.js"
+            )
+        )
+
+        assertFalse(
+            dynamicFilter.isKnownAdUrlPattern(
+                "https://tarjetaroja.blog/reproducir/?url=https%3A%2F%2Fla18tv.su%2Fvivo%2Fcanal.php"
+            )
+        )
+        assertFalse(
+            dynamicFilter.isKnownAdUrlPattern(
+                "https://vivogol.space/latin/latin.html?p=latin&d=vivogol.space&id=2869"
+            )
+        )
+        assertFalse(
+            dynamicFilter.isKnownAdUrlPattern(
+                "https://cdn.jsdelivr.net/npm/@clappr/player@0.8.0/dist/clappr.min.js"
+            )
+        )
+        assertFalse(
+            dynamicFilter.isKnownAdUrlPattern(
+                "https://la18tv.su/vivo/canal.php?stream=espn2"
+            )
+        )
+        assertFalse(
+            dynamicFilter.isKnownAdUrlPattern(
+                "https://mia.cdnbye.net/v1/channel"
+            )
+        )
+
+        assertEquals(
+            FilterDecision.BLOCK,
+            dynamicFilter.decideResource(
+                "https://unknown-ad-network.example/4/item?sub3=invoke_layer",
+                isAdBlockEnabled = true
+            )
+        )
+        assertEquals(
+            FilterDecision.BLOCK,
+            dynamicFilter.decideResource(
+                "https://realizationnewestfangs.com/q3yj0q0s?mtbpbw=27&sub3=invoke_layer",
+                isAdBlockEnabled = true
+            )
+        )
+        assertEquals(
+            FilterDecision.BLOCK,
+            dynamicFilter.decideResource(
+                "https://rotator.example/x?refer=a&scrWidth=960&scrHeight=540",
+                isAdBlockEnabled = true
+            )
+        )
+        assertEquals(
+            FilterDecision.BLOCK,
+            dynamicFilter.decideResource(
+                "https://pub-9746c45096d24b90b61b3fe2fac89c85.r2.dev/aclib.js",
+                isAdBlockEnabled = true
+            )
+        )
+        assertEquals(
+            FilterDecision.BLOCK,
+            dynamicFilter.decideResource(
+                "https://rapidadexchange.com/script/suurl5.php?r=11410390",
+                isAdBlockEnabled = true
+            )
+        )
+        assertEquals(
+            FilterDecision.ALLOW,
+            dynamicFilter.decideResource(
+                "https://cdn.jsdelivr.net/npm/@clappr/player@0.8.0/dist/clappr.min.js",
+                isAdBlockEnabled = true
+            )
+        )
+        assertEquals(
+            FilterDecision.ALLOW,
+            dynamicFilter.decideResource(
+                "https://la18tv.su/vivo/canal.php?stream=espn2",
+                isAdBlockEnabled = true
+            )
+        )
+        assertEquals(
+            FilterDecision.ALLOW,
+            dynamicFilter.decideResource(
+                "https://mia.cdnbye.net/v1/channel",
+                isAdBlockEnabled = true
+            )
+        )
+        assertEquals(
+            FilterDecision.BLOCK,
+            dynamicFilter.decideNewWindow(
+                targetUrl = "https://unknown-ad-network.example/jump/next.php?r=999",
+                currentMainUrl = "https://pirlotv.la/canal-22.php",
+                isUserGesture = true,
+                isAdBlockEnabled = true
+            )
+        )
+        assertEquals(
+            FilterDecision.BLOCK,
+            dynamicFilter.decideNewWindow(
+                targetUrl = "https://rotator.example/x?refer=a&scrWidth=960&scrHeight=540",
+                currentMainUrl = "https://futbollibre.ws/",
+                isUserGesture = true,
+                isAdBlockEnabled = true
+            )
+        )
+        assertEquals(
+            FilterDecision.BLOCK,
+            dynamicFilter.decideMirrorEntryRedirect(
+                rawUrl = "https://unknown-ad-network.example/click?trvid=123",
+                isAdBlockEnabled = true,
+                currentHopCount = 0
+            )
+        )
+        assertEquals(
+            FilterDecision.ALLOW,
+            dynamicFilter.decideNewWindow(
+                targetUrl = "https://vivogol.space/latin/latin.html?p=latin&d=vivogol.space&id=2869&ref=futbolalvivo.com",
+                currentMainUrl = "https://futbolalvivo.com/",
+                isUserGesture = true,
+                isAdBlockEnabled = true
+            )
+        )
+    }
+
+    @Test
+    fun isEligibleExternalLinkCandidateFiltersOutAdsInsecureAndKnownSites() {
+        val dynamicFilter = RequestFilter(blocklist)
+        val mainUrl = "https://tarjetaroja.pics/"
+
+        assertTrue(
+            dynamicFilter.isEligibleExternalLinkCandidate(
+                rawUrl = "https://newplayer.space/match/1",
+                currentMainUrl = mainUrl,
+                isUserGesture = true,
+                isAdBlockEnabled = true
+            )
+        )
+        assertFalse(
+            dynamicFilter.isEligibleExternalLinkCandidate(
+                rawUrl = "https://newplayer.space/match/1",
+                currentMainUrl = mainUrl,
+                isUserGesture = false,
+                isAdBlockEnabled = true
+            )
+        )
+        assertFalse(
+            dynamicFilter.isEligibleExternalLinkCandidate(
+                rawUrl = "https://popads.net/go",
+                currentMainUrl = mainUrl,
+                isUserGesture = true,
+                isAdBlockEnabled = true
+            )
+        )
+        assertFalse(
+            dynamicFilter.isEligibleExternalLinkCandidate(
+                rawUrl = "https://unknown-rotating.example/click?trvid=17987",
+                currentMainUrl = mainUrl,
+                isUserGesture = true,
+                isAdBlockEnabled = true
+            )
+        )
+        assertFalse(
+            dynamicFilter.isEligibleExternalLinkCandidate(
+                rawUrl = "https://realizationnewestfangs.com/q3yj0q0s?mtbpbw=27&sub3=invoke_layer",
+                currentMainUrl = mainUrl,
+                isUserGesture = true,
+                isAdBlockEnabled = true
+            )
+        )
+        assertFalse(
+            dynamicFilter.isEligibleExternalLinkCandidate(
+                rawUrl = "https://rotator.example/x?refer=a&scrWidth=960&scrHeight=540",
+                currentMainUrl = mainUrl,
+                isUserGesture = true,
+                isAdBlockEnabled = true
+            )
+        )
+        assertFalse(
+            dynamicFilter.isEligibleExternalLinkCandidate(
+                rawUrl = "http://newplayer.space/match/1",
+                currentMainUrl = mainUrl,
+                isUserGesture = true,
+                isAdBlockEnabled = true
+            )
+        )
+        assertFalse(
+            dynamicFilter.isEligibleExternalLinkCandidate(
+                rawUrl = "https://vivogol.space/match/1",
+                currentMainUrl = mainUrl,
+                isUserGesture = true,
+                isAdBlockEnabled = true
+            )
         )
     }
 }

@@ -34,6 +34,12 @@ object FullscreenScript {
             }
 
             if (target.tagName === 'IFRAME') {
+                var tr = target.getBoundingClientRect();
+                var vw = window.innerWidth || 1920;
+                var vh = window.innerHeight || 1080;
+                if (tr.width >= vw * 0.92 && tr.height >= vh * 0.92) {
+                    return 'ALREADY_FULLSCREEN';
+                }
                 target.setAttribute('allowfullscreen', 'true');
                 var allowAttr = target.getAttribute('allow') || '';
                 if (allowAttr.indexOf('fullscreen') === -1) {
@@ -63,6 +69,22 @@ object FullscreenScript {
                 ev.preventDefault();
                 cleanup();
                 try {
+                    if (!window.__fecSavedScroll) {
+                        window.__fecSavedScroll = {
+                            x: window.scrollX || window.pageXOffset || 0,
+                            y: window.scrollY || window.pageYOffset || 0
+                        };
+                    }
+                    if (document.documentElement) {
+                        document.documentElement.style.setProperty('scroll-behavior', 'auto', 'important');
+                        document.documentElement.scrollTop = 0;
+                    }
+                    if (document.body) document.body.scrollTop = 0;
+                    try {
+                        window.scrollTo({ left: 0, top: 0, behavior: 'instant' });
+                    } catch (e) {
+                        window.scrollTo(0, 0);
+                    }
                     var fn = target.requestFullscreen || target.webkitRequestFullscreen;
                     if (fn) {
                         var p = fn.call(target);
@@ -80,6 +102,77 @@ object FullscreenScript {
             root.appendChild(btn);
             setTimeout(cleanup, 1500);
             return 'ARMED';
+        })();
+    """.trimIndent()
+
+    val RESET_SCROLL_FOR_FULLSCREEN_JS: String = """
+        (function() {
+            try {
+                if (!window.__fecSavedScroll) {
+                    window.__fecSavedScroll = {
+                        x: window.scrollX || window.pageXOffset || 0,
+                        y: window.scrollY || window.pageYOffset || 0
+                    };
+                }
+                if (!window.__fecSavedContainers) {
+                    var savedContainers = [];
+                    var containers = document.querySelectorAll('div, main, section');
+                    for (var i = 0; i < containers.length; i++) {
+                        var el = containers[i];
+                        if (el && (el.scrollTop > 0 || el.scrollLeft > 0)) {
+                            savedContainers.push({
+                                el: el,
+                                top: el.scrollTop,
+                                left: el.scrollLeft
+                            });
+                            el.scrollTop = 0;
+                            el.scrollLeft = 0;
+                        }
+                    }
+                    window.__fecSavedContainers = savedContainers;
+                } else {
+                    for (var j = 0; j < window.__fecSavedContainers.length; j++) {
+                        var item = window.__fecSavedContainers[j];
+                        if (item && item.el) {
+                            item.el.scrollTop = 0;
+                            item.el.scrollLeft = 0;
+                        }
+                    }
+                }
+                if (document.documentElement) {
+                    document.documentElement.style.setProperty('scroll-behavior', 'auto', 'important');
+                    document.documentElement.scrollTop = 0;
+                }
+                if (document.body) document.body.scrollTop = 0;
+                try {
+                    window.scrollTo({ left: 0, top: 0, behavior: 'instant' });
+                } catch (e) {
+                    window.scrollTo(0, 0);
+                }
+            } catch (e) {}
+        })();
+    """.trimIndent()
+
+    val RESTORE_SCROLL_AFTER_FULLSCREEN_JS: String = """
+        (function() {
+            try {
+                var savedContainers = window.__fecSavedContainers;
+                window.__fecSavedContainers = null;
+                if (savedContainers && savedContainers.length) {
+                    for (var i = 0; i < savedContainers.length; i++) {
+                        var item = savedContainers[i];
+                        if (item && item.el) {
+                            item.el.scrollTop = item.top;
+                            item.el.scrollLeft = item.left;
+                        }
+                    }
+                }
+                var saved = window.__fecSavedScroll;
+                window.__fecSavedScroll = null;
+                if (saved && (saved.x > 0 || saved.y > 0)) {
+                    window.scrollTo(saved.x, saved.y);
+                }
+            } catch (e) {}
         })();
     """.trimIndent()
 }

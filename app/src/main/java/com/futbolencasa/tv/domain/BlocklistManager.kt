@@ -150,13 +150,13 @@ object BlocklistManager {
         customDomains: List<String>,
         mirrorHosts: Set<String>
     ): AdBlocklist {
-        val baseBlocklist = when (val validation = validateRemoteContent(cachedRemoteText, mirrorHosts)) {
+        val remoteDomains = when (val validation = validateRemoteContent(cachedRemoteText, mirrorHosts)) {
             is RemoteBlocklistValidationResult.Valid ->
-                AdBlocklist.fromLines(validation.normalizedText.lineSequence())
-            RemoteBlocklistValidationResult.Invalid -> builtIn
+                AdBlocklist.fromLines(validation.normalizedText.lineSequence()).domains
+            RemoteBlocklistValidationResult.Invalid -> emptySet()
         }
         val normalizedCustom = customDomains.mapNotNull(::extractUserDomain)
-        return AdBlocklist.fromDomains(baseBlocklist.domains + normalizedCustom)
+        return AdBlocklist.fromDomains(builtIn.domains + remoteDomains + normalizedCustom)
             .withoutProtectedMirrors(mirrorHosts)
     }
 

@@ -29,78 +29,123 @@ object MirrorSelector {
             isBuiltIn = true
         ),
         Mirror(
-            url = "https://futbolvivo.tv/",
+            url = "https://tarjetaroja.loan/",
             label = "Alternativa 1",
             isBuiltIn = true
         ),
         Mirror(
-            url = "https://futbollibregd.net/",
+            url = "https://futbolvivo.tv/",
             label = "Alternativa 2",
             isBuiltIn = true
         ),
         Mirror(
-            url = "https://librefutbol.com.es/",
+            url = "https://futbolalvivo.com/",
             label = "Alternativa 3",
             isBuiltIn = true
         ),
         Mirror(
-            url = "https://tarjetaroja.pics/",
+            url = "https://futbollibregd.net/",
             label = "Alternativa 4",
             isBuiltIn = true
         ),
         Mirror(
-            url = "https://tarjetarojaonline.club/",
+            url = "https://futbollibre.ws/",
             label = "Alternativa 5",
             isBuiltIn = true
         ),
         Mirror(
-            url = "https://pirlotv.la/home.php",
+            url = "https://librefutbol.com.es/",
             label = "Alternativa 6",
             isBuiltIn = true
         ),
         Mirror(
-            url = "https://pirlotvonline.co/",
+            url = "https://tarjetarojaonline.club/",
             label = "Alternativa 7",
             isBuiltIn = true
         ),
         Mirror(
-            url = "https://www.pirlotvlive.click/",
+            url = "https://tarjetaroja.blog/",
             label = "Alternativa 8",
             isBuiltIn = true
         ),
         Mirror(
-            url = "https://rojadirectaenvivotv.uno/",
+            url = "https://pirlotv.la/home.php",
             label = "Alternativa 9",
             isBuiltIn = true
         ),
         Mirror(
-            url = "https://www.rojadirectatv.city/",
+            url = "https://pirlotvonline.co/",
             label = "Alternativa 10",
             isBuiltIn = true
         ),
         Mirror(
-            url = "https://rojadirectaya.com/",
+            url = "https://pirlotvonine.net/",
             label = "Alternativa 11",
             isBuiltIn = true
         ),
         Mirror(
-            url = "https://www.rojadirectv.co/",
+            url = "https://www.pirlotvlive.click/",
             label = "Alternativa 12",
             isBuiltIn = true
         ),
         Mirror(
-            url = "https://pelotas.pro/",
+            url = "https://www.pirlotvweb.online/",
             label = "Alternativa 13",
             isBuiltIn = true
         ),
         Mirror(
-            url = "https://futbol-libre.app/futbollibre",
+            url = "https://rojadirectaenvivotv.uno/",
             label = "Alternativa 14",
             isBuiltIn = true
         ),
         Mirror(
-            url = "https://vivogoal.space/",
+            url = "https://rojadirectatv.direct/",
             label = "Alternativa 15",
+            isBuiltIn = true
+        ),
+        Mirror(
+            url = "https://www.rojadirectatv.city/",
+            label = "Alternativa 16",
+            isBuiltIn = true
+        ),
+        Mirror(
+            url = "https://www.rojadirectatvlive.click/",
+            label = "Alternativa 17",
+            isBuiltIn = true
+        ),
+        Mirror(
+            url = "https://rojadirectaya.com/",
+            label = "Alternativa 18",
+            isBuiltIn = true
+        ),
+        Mirror(
+            url = "https://www.rojadirectv.co/",
+            label = "Alternativa 19",
+            isBuiltIn = true
+        ),
+        Mirror(
+            url = "https://www.rojadirectv.sbs/",
+            label = "Alternativa 20",
+            isBuiltIn = true
+        ),
+        Mirror(
+            url = "https://pelotas.pro/",
+            label = "Alternativa 21",
+            isBuiltIn = true
+        ),
+        Mirror(
+            url = "https://pelotalibretv.my/",
+            label = "Alternativa 22",
+            isBuiltIn = true
+        ),
+        Mirror(
+            url = "https://vivogoal.space/",
+            label = "Alternativa 23",
+            isBuiltIn = true
+        ),
+        Mirror(
+            url = "https://vivogol.space/",
+            label = "Alternativa 24",
             isBuiltIn = true
         )
     )

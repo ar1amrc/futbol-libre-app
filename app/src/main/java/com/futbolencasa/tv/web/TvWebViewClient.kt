@@ -22,7 +22,8 @@ class TvWebViewClient(
     private val onLoadingChanged: (Boolean) -> Unit,
     private val onMainFrameLoaded: () -> Unit,
     private val onMainFrameError: (WebError) -> Unit,
-    private val onMirrorRedirectLoaded: (originUrl: String, finalUrl: String) -> Unit = { _, _ -> }
+    private val onMirrorRedirectLoaded: (originUrl: String, finalUrl: String) -> Unit = { _, _ -> },
+    private val onBlockedExternalMainNavigation: (targetUrl: String) -> Unit = {}
 ) : WebViewClient() {
 
     private var mainFrameFailed = false
@@ -31,6 +32,7 @@ class TvWebViewClient(
     private var entryRedirectHops = 0
     private var entryPreparedAtMs = 0L
     private var resolvedRedirectUrl: String? = null
+    private val debugLoggedHosts = java.util.Collections.synchronizedSet(HashSet<String>())
     var currentMainUrl: String? = null
         private set
 
@@ -42,6 +44,7 @@ class TvWebViewClient(
         entryRedirectHops = 0
         entryPreparedAtMs = SystemClock.elapsedRealtime()
         resolvedRedirectUrl = null
+        debugLoggedHosts.clear()
     }
 
     override fun shouldOverrideUrlLoading(
@@ -76,11 +79,25 @@ class TvWebViewClient(
                 return false
             }
         }
-        return requestFilter.decideNavigation(
+        val decision = requestFilter.decideNavigation(
             rawUrl = targetUrl,
             isForMainFrame = isMainFrame,
             isAdBlockEnabled = isAdBlockEnabled()
-        ) == FilterDecision.BLOCK
+        )
+        if (decision == FilterDecision.BLOCK &&
+            isMainFrame &&
+            request?.hasGesture() == true &&
+            targetUrl != null &&
+            requestFilter.isEligibleExternalLinkCandidate(
+                rawUrl = targetUrl,
+                currentMainUrl = currentMainUrl ?: view?.url,
+                isUserGesture = true,
+                isAdBlockEnabled = isAdBlockEnabled()
+            )
+        ) {
+            onBlockedExternalMainNavigation(targetUrl)
+        }
+        return decision == FilterDecision.BLOCK
     }
 
     override fun shouldInterceptRequest(
@@ -88,7 +105,23 @@ class TvWebViewClient(
         request: WebResourceRequest?
     ): WebResourceResponse? {
         val resourceUrl = request?.url?.toString()
-        if (requestFilter.decideResource(resourceUrl, isAdBlockEnabled()) == FilterDecision.BLOCK) {
+        val decision = requestFilter.decideResource(resourceUrl, isAdBlockEnabled())
+        if (BuildConfig.DEBUG && resourceUrl != null) {
+            val host = UrlValidator.extractHost(resourceUrl)
+            if (host != null) {
+                if (decision == FilterDecision.BLOCK) {
+                    if (debugLoggedHosts.add("B:$host")) {
+                        Log.d(TAG, "res BLOCK host=$host url=$resourceUrl")
+                    }
+                } else if (!UrlValidator.isSameSite(resourceUrl, currentMainUrl) &&
+                    !hasStaticAssetExtension(resourceUrl) &&
+                    debugLoggedHosts.add("A:$host")
+                ) {
+                    Log.d(TAG, "res ALLOW-3P host=$host url=$resourceUrl")
+                }
+            }
+        }
+        if (decision == FilterDecision.BLOCK) {
             return WebResourceResponse(
                 "text/plain",
                 "utf-8",
@@ -106,6 +139,7 @@ class TvWebViewClient(
         if (BuildConfig.DEBUG) {
             Log.d(TAG, "onPageStarted url=$url")
         }
+        debugLoggedHosts.clear()
         mainFrameFailed = false
         currentMainUrl = url
         if (entryRedirectActive &&
@@ -201,8 +235,18 @@ class TvWebViewClient(
         }
     }
 
+    private fun hasStaticAssetExtension(rawUrl: String): Boolean {
+        val path = rawUrl.substringBefore('?').substringBefore('#').lowercase(java.util.Locale.ROOT)
+        return STATIC_ASSET_EXTENSIONS.any { path.endsWith(it) }
+    }
+
     private companion object {
         private const val TAG = "TvWebView"
         private const val ENTRY_CLIENT_REDIRECT_WINDOW_MS = 3_000L
+        private val STATIC_ASSET_EXTENSIONS = listOf(
+            ".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg", ".ico",
+            ".css", ".woff", ".woff2", ".ttf",
+            ".ts", ".m3u8", ".mp4", ".m4s", ".webm", ".aac"
+        )
     }
 }

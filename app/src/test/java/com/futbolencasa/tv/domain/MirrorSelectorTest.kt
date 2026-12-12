@@ -10,27 +10,36 @@ import org.junit.Test
 class MirrorSelectorTest {
 
     @Test
-    fun builtInCatalogContainsSixteenProtectedMirrorsInExpectedOrder() {
+    fun builtInCatalogContainsTwentyFiveProtectedMirrorsInExpectedOrder() {
         val catalog = MirrorSelector.buildCatalog(emptyList())
 
         assertEquals(
             listOf(
-                Mirror("https://futbol-libre.cam/", "Principal", isBuiltIn = true),
-                Mirror("https://futbolvivo.tv/", "Alternativa 1", isBuiltIn = true),
-                Mirror("https://futbollibregd.net/", "Alternativa 2", isBuiltIn = true),
-                Mirror("https://librefutbol.com.es/", "Alternativa 3", isBuiltIn = true),
-                Mirror("https://tarjetaroja.pics/", "Alternativa 4", isBuiltIn = true),
-                Mirror("https://tarjetarojaonline.club/", "Alternativa 5", isBuiltIn = true),
-                Mirror("https://pirlotv.la/home.php", "Alternativa 6", isBuiltIn = true),
-                Mirror("https://pirlotvonline.co/", "Alternativa 7", isBuiltIn = true),
-                Mirror("https://www.pirlotvlive.click/", "Alternativa 8", isBuiltIn = true),
-                Mirror("https://rojadirectaenvivotv.uno/", "Alternativa 9", isBuiltIn = true),
-                Mirror("https://www.rojadirectatv.city/", "Alternativa 10", isBuiltIn = true),
-                Mirror("https://rojadirectaya.com/", "Alternativa 11", isBuiltIn = true),
-                Mirror("https://www.rojadirectv.co/", "Alternativa 12", isBuiltIn = true),
-                Mirror("https://pelotas.pro/", "Alternativa 13", isBuiltIn = true),
-                Mirror("https://futbol-libre.app/futbollibre", "Alternativa 14", isBuiltIn = true),
-                Mirror("https://vivogoal.space/", "Alternativa 15", isBuiltIn = true)
+                Mirror("https://tarjetaroja.pics/", "Principal", isBuiltIn = true),
+                Mirror("https://tarjetaroja.loan/", "Alternativa 1", isBuiltIn = true),
+                Mirror("https://futbolvivo.tv/", "Alternativa 2", isBuiltIn = true),
+                Mirror("https://futbolalvivo.com/", "Alternativa 3", isBuiltIn = true),
+                Mirror("https://futbollibregd.net/", "Alternativa 4", isBuiltIn = true),
+                Mirror("https://futbollibre.ws/", "Alternativa 5", isBuiltIn = true),
+                Mirror("https://librefutbol.com.es/", "Alternativa 6", isBuiltIn = true),
+                Mirror("https://tarjetarojaonline.club/", "Alternativa 7", isBuiltIn = true),
+                Mirror("https://tarjetaroja.blog/", "Alternativa 8", isBuiltIn = true),
+                Mirror("https://pirlotv.la/home.php", "Alternativa 9", isBuiltIn = true),
+                Mirror("https://pirlotvonline.co/", "Alternativa 10", isBuiltIn = true),
+                Mirror("https://pirlotvonine.net/", "Alternativa 11", isBuiltIn = true),
+                Mirror("https://www.pirlotvlive.click/", "Alternativa 12", isBuiltIn = true),
+                Mirror("https://www.pirlotvweb.online/", "Alternativa 13", isBuiltIn = true),
+                Mirror("https://rojadirectaenvivotv.uno/", "Alternativa 14", isBuiltIn = true),
+                Mirror("https://rojadirectatv.direct/", "Alternativa 15", isBuiltIn = true),
+                Mirror("https://www.rojadirectatv.city/", "Alternativa 16", isBuiltIn = true),
+                Mirror("https://www.rojadirectatvlive.click/", "Alternativa 17", isBuiltIn = true),
+                Mirror("https://rojadirectaya.com/", "Alternativa 18", isBuiltIn = true),
+                Mirror("https://www.rojadirectv.co/", "Alternativa 19", isBuiltIn = true),
+                Mirror("https://www.rojadirectv.sbs/", "Alternativa 20", isBuiltIn = true),
+                Mirror("https://pelotas.pro/", "Alternativa 21", isBuiltIn = true),
+                Mirror("https://pelotalibretv.my/", "Alternativa 22", isBuiltIn = true),
+                Mirror("https://vivogoal.space/", "Alternativa 23", isBuiltIn = true),
+                Mirror("https://vivogol.space/", "Alternativa 24", isBuiltIn = true)
             ),
             catalog
         )
@@ -69,20 +78,20 @@ class MirrorSelectorTest {
             )
         )
 
-        assertEquals(17, catalog.size)
+        assertEquals(26, catalog.size)
         assertEquals(
             Mirror("https://nuevo-espejo.example/partidos", "nuevo-espejo.example", isBuiltIn = false),
-            catalog[16]
+            catalog[25]
         )
-        assertFalse(catalog[16].isBuiltIn)
+        assertFalse(catalog[25].isBuiltIn)
     }
 
     @Test
     fun resolveActiveMirrorMatchesCanonicalUrlOrFallsBackToPrincipal() {
         val catalog = MirrorSelector.buildCatalog(listOf("custom.example/vivo"))
 
-        assertEquals(catalog[1], MirrorSelector.resolveActiveMirror(catalog, "futbolvivo.tv"))
-        assertEquals(catalog[16], MirrorSelector.resolveActiveMirror(catalog, "https://CUSTOM.example/vivo"))
+        assertEquals(catalog[2], MirrorSelector.resolveActiveMirror(catalog, "futbolvivo.tv"))
+        assertEquals(catalog[25], MirrorSelector.resolveActiveMirror(catalog, "https://CUSTOM.example/vivo"))
         assertEquals(catalog[0], MirrorSelector.resolveActiveMirror(catalog, null))
         assertEquals(catalog[0], MirrorSelector.resolveActiveMirror(catalog, "https://eliminada.example/"))
         assertEquals(catalog[0], MirrorSelector.resolveActiveMirror(catalog, "http://invalida.example"))
@@ -105,22 +114,31 @@ class MirrorSelectorTest {
 
         assertEquals(
             setOf(
-                "futbol-libre.cam",
-                "futbolvivo.tv",
-                "futbollibregd.net",
-                "librefutbol.com.es",
                 "tarjetaroja.pics",
+                "tarjetaroja.loan",
+                "futbolvivo.tv",
+                "futbolalvivo.com",
+                "futbollibregd.net",
+                "futbollibre.ws",
+                "librefutbol.com.es",
                 "tarjetarojaonline.club",
+                "tarjetaroja.blog",
                 "pirlotv.la",
                 "pirlotvonline.co",
+                "pirlotvonine.net",
                 "pirlotvlive.click",
+                "pirlotvweb.online",
                 "rojadirectaenvivotv.uno",
+                "rojadirectatv.direct",
                 "rojadirectatv.city",
+                "rojadirectatvlive.click",
                 "rojadirectaya.com",
                 "rojadirectv.co",
+                "rojadirectv.sbs",
                 "pelotas.pro",
-                "futbol-libre.app",
+                "pelotalibretv.my",
                 "vivogoal.space",
+                "vivogol.space",
                 "tv.miespejo.example"
             ),
             MirrorSelector.allowedHosts(catalog)
@@ -207,8 +225,8 @@ class MirrorSelectorTest {
 
         val builtInAttempt = MirrorSelector.deleteCustomMirror(
             rawCustomUrls = custom,
-            currentActiveUrl = "https://futbol-libre.cam/",
-            targetUrl = "https://futbol-libre.cam/"
+            currentActiveUrl = "https://tarjetaroja.loan/",
+            targetUrl = "https://tarjetaroja.loan/"
         )
         assertEquals(MirrorMutationResult.Failure(MirrorValidationError.PROTECTED_BUILT_IN), builtInAttempt)
 

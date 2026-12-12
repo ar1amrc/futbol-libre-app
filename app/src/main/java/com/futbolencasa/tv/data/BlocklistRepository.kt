@@ -143,12 +143,13 @@ class BlocklistRepository(
     private fun getActiveBaseBlocklist(mirrorHosts: Set<String>): AdBlocklist {
         val cachedRemote = readRemoteCacheSafely()
         val validation = BlocklistManager.validateRemoteContent(cachedRemote, mirrorHosts)
-        val base = when (validation) {
+        val remoteDomains = when (validation) {
             is RemoteBlocklistValidationResult.Valid ->
-                AdBlocklist.fromLines(validation.normalizedText.lineSequence())
-            RemoteBlocklistValidationResult.Invalid -> builtInBlocklist
+                AdBlocklist.fromLines(validation.normalizedText.lineSequence()).domains
+            RemoteBlocklistValidationResult.Invalid -> emptySet()
         }
-        return base.withoutProtectedMirrors(mirrorHosts)
+        return AdBlocklist.fromDomains(builtInBlocklist.domains + remoteDomains)
+            .withoutProtectedMirrors(mirrorHosts)
     }
 
     private fun readCustomDomains(): List<String> {

@@ -2,9 +2,9 @@
 Memoria dinámica entre sesiones. Máximo ~50 líneas: resume o elimina lo que ya no aporte.
 
 ## Estado actual
-- Fase: Fase 3 en curso — Spec `014-redirecciones-espejos-dinamicos` (`v1.3.0`, `versionCode = 9`) completada, instalada en modo `release` en Fire TV y lanzada en GitHub Releases con tag `v1.3.0` (`specs/001..014` completadas).
-- Últimas releases publicadas en GitHub: `1.1.0` (`758f376`, tag `v1.1.0`), `1.3.0` (tag `v1.3.0`).
-- Novedades recientes (`1.2.0`–`1.3.0`): ventanas mismo dominio/espejos, 16 direcciones (`futbol-libre.cam` Principal), redirecciones de espejos dinámicos + modal 3 s y ajustes WARP/TV.
+- Fase: Fase 3 en curso — Spec `015-fixes-reproductor-antipopups-y-enlaces-externos` (`v1.4.0`, `versionCode = 10`) completada, verificada en Fire TV (`192.168.1.12:5555`) y publicada en GitHub Releases con tag `v1.4.0` (`specs/001..015` completadas).
+- Últimas releases publicadas en GitHub: `1.1.0` (`758f376`, tag `v1.1.0`), `1.3.0` (`e7e36c6`, tag `v1.3.0`), `1.4.0` (tag `v1.4.0`).
+- Novedades recientes (`1.2.0`–`1.4.0`): 25 espejos verificados (`tarjetaroja.pics` Principal), fixes de vídeo en modales/fullscreen Fire TV, watchdog `10 s`, unión embebida+remota de blocklist, anti-popups/cargadores y modal en doble intento (`<= 12 s`).
 
 ## Decisiones (y por qué)
 - **Enfoque WebView envoltorio**: abre la web a pantalla completa con mando y bloqueo; se descartó app con UI propia + scraping por fragilidad.
@@ -21,7 +21,7 @@ Memoria dinámica entre sesiones. Máximo ~50 líneas: resume o elimina lo que y
 ## Aprendizajes y errores a evitar
 - En este PC no hay `java` ni `gradle` en `PATH`: usar `$env:JAVA_HOME='C:\Program Files\Android\Android Studio\jbr'; .\gradlew.bat ...`; versiones fijadas AGP `8.13.2` / Kotlin `2.0.21` / Gradle `8.13`.
 - Gradle desde el agente necesita ejecutarse fuera del sandbox (lock de `~/.gradle` y descarga de dependencias).
-- Amazon WebView en Fire TV (`NoPunchingSurfaceView` en `z=-2`): mantener ventana, contenedor y `WebView` transparentes, sin `LAYER_TYPE_HARDWARE`, y fijar `scrollTo(0,0)` + alineación de `SurfaceView` en pantalla completa.
+- Amazon WebView en Fire TV (`NoPunchingSurfaceView` en `z=-2`): mantener ventana/contenedor/`WebView` transparentes y `webView.visibility = View.VISIBLE` en fullscreen, limpiar `border-radius`/`overflow` de modales de vídeo y ocultar hermanos externos (`visibility: hidden`) mientras el modal esté abierto.
 - Verificar que el Fire TV ejecuta Fire OS (Android) y no Vega OS (Linux sin soporte APK).
 - En Fire OS 8 el launcher ignora `android:banner` en apps instaladas por sideload y centra `android:icon` en la tarjeta; mantener igualmente `banner.png` (`320×180`) para Android TV / Google TV.
 - El repositorio `ar1amrc/futbol-libre-app` es público para permitir consultas sin token a GitHub Releases desde el Fire TV (sin secretos ni keystores en historial).

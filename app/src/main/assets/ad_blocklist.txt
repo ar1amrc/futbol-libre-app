@@ -123,3 +123,34 @@ innovid.com
 tremorhub.com
 stickyadstv.com
 vidible.tv
+
+# Dominios popunder y click-hijack observados en Fire TV
+nznoaaa1.com
+knowacaliforniafarmer.com
+kettledroopingcontinuation.com
+budgetezy.org
+greatdexchange.com
+bc.game
+realizationnewestfangs.com
+zoologyfibre.com
+
+# Cargadores de anuncios y popunders detectados en Fire TV (Spec 015)
+avegogglerequest.com
+workdeadlinededicate.com
+spendsdetachment.com
+tatem.org
+mamshirt.com
+therocketlanguages.com
+musikazblai.org
+portalfluently.com
+rapidadexchange.com
+yamaexchange.com
+usrpubtrck.com
+chyazickukang.com
+deltalcherup.com
+llvpn.com
+llvpn.one
+luugy.com
+waust.at
+staty.online
+visariomedia.com

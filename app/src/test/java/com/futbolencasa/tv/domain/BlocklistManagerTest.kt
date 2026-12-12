@@ -49,7 +49,7 @@ class BlocklistManagerTest {
     fun validateRemoteContentAcceptsValidListExcludingMirrorsAndRejectsCorruptPayloads() {
         val validPayload = buildString {
             appendLine("# Lista remota de prueba")
-            appendLine("futbol-libre.app")
+            appendLine("tarjetaroja.pics")
             appendLine("custom-mirror.tv")
             for (i in 1..12) {
                 appendLine("ad-domain-$i.com")
@@ -63,7 +63,7 @@ class BlocklistManagerTest {
         assertTrue(validResult is RemoteBlocklistValidationResult.Valid)
         val valid = validResult as RemoteBlocklistValidationResult.Valid
         assertEquals(12, valid.domainCount)
-        assertFalse(valid.normalizedText.contains("futbol-libre.app"))
+        assertFalse(valid.normalizedText.contains("tarjetaroja.pics"))
         assertFalse(valid.normalizedText.contains("custom-mirror.tv"))
 
         assertEquals(
@@ -98,19 +98,19 @@ class BlocklistManagerTest {
 
     @Test
     fun buildEffectiveBlocklistUsesValidRemoteOrBuiltInPlusCustomAndStripsMirrors() {
-        val builtIn = AdBlocklist.fromLines(listOf("builtin-ad.com", "futbol-libre.app"))
+        val builtIn = AdBlocklist.fromLines(listOf("builtin-ad.com", "tarjetaroja.pics"))
         val remoteText = (1..12).joinToString("\n") { "remote-ad-$it.com" }
 
         val effectiveFromRemote = BlocklistManager.buildEffectiveBlocklist(
             builtIn = builtIn,
             cachedRemoteText = remoteText,
-            customDomains = listOf("custom-tracker.net", "futbol-libre.app"),
+            customDomains = listOf("custom-tracker.net", "tarjetaroja.pics"),
             mirrorHosts = defaultMirrors
         )
         assertTrue(effectiveFromRemote.isBlocked("remote-ad-1.com"))
         assertTrue(effectiveFromRemote.isBlocked("custom-tracker.net"))
-        assertFalse(effectiveFromRemote.isBlocked("builtin-ad.com"))
-        assertFalse(effectiveFromRemote.isBlocked("futbol-libre.app"))
+        assertTrue(effectiveFromRemote.isBlocked("builtin-ad.com"))
+        assertFalse(effectiveFromRemote.isBlocked("tarjetaroja.pics"))
 
         val effectiveFallback = BlocklistManager.buildEffectiveBlocklist(
             builtIn = builtIn,
@@ -120,7 +120,7 @@ class BlocklistManagerTest {
         )
         assertTrue(effectiveFallback.isBlocked("builtin-ad.com"))
         assertTrue(effectiveFallback.isBlocked("custom-tracker.net"))
-        assertFalse(effectiveFallback.isBlocked("futbol-libre.app"))
+        assertFalse(effectiveFallback.isBlocked("tarjetaroja.pics"))
     }
 
     @Test
@@ -146,7 +146,7 @@ class BlocklistManagerTest {
         )
         assertEquals(
             BlocklistMutationResult.Failure(BlocklistDomainError.PROTECTED_MIRROR),
-            BlocklistManager.addCustomDomain(existing, activeBase, "https://futbol-libre.app/x", defaultMirrors)
+            BlocklistManager.addCustomDomain(existing, activeBase, "https://tarjetaroja.pics/x", defaultMirrors)
         )
         assertEquals(
             BlocklistMutationResult.Failure(BlocklistDomainError.PROTECTED_MIRROR),

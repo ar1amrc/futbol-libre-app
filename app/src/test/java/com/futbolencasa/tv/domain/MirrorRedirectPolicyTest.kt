@@ -64,7 +64,7 @@ class MirrorRedirectPolicyTest {
         assertNull(
             MirrorRedirectPolicy.shouldOfferConfirmation(
                 originMirrorUrl = "https://futbollibregd.net/",
-                finalUrl = "https://www.futbol-libre.cam/partidos",
+                finalUrl = "https://www.tarjetaroja.loan/partidos",
                 catalogAllowedHosts = catalogHosts,
                 dismissedHosts = dismissed
             )

@@ -162,4 +162,8 @@
     <string name="redirect_already_exists_hint">La dirección ya estaba en tu lista</string>
     <string name="redirect_blocked_hint">Dominio bloqueado: %1$s</string>
     <string name="redirect_block_failed_hint">No se pudo bloquear %1$s</string>
+    <string name="external_link_confirm_title">¿Abrir este enlace externo?</string>
+    <string name="external_link_confirm_detail">Esta página intenta abrir otro dominio:\n%1$s</string>
+    <string name="external_link_action_open_and_add">Abrir y permitir</string>
+    <string name="external_link_allowed_hint">Dominio permitido: %1$s</string>
 </resources>

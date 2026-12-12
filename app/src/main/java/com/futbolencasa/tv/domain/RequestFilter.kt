@@ -1,6 +1,7 @@
 package com.futbolencasa.tv.domain
 
 import com.futbolencasa.tv.domain.model.FilterDecision
+import java.util.Locale
 
 class RequestFilter(
     blocklist: AdBlocklist,
@@ -59,11 +60,13 @@ class RequestFilter(
         }
         val host = UrlValidator.extractHost(rawUrl) ?: return FilterDecision.ALLOW
         val currentBlocklist = activeBlocklist
-        return if (currentBlocklist.isBlocked(host)) {
-            FilterDecision.BLOCK
-        } else {
-            FilterDecision.ALLOW
+        if (currentBlocklist.isBlocked(host)) {
+            return FilterDecision.BLOCK
         }
+        if (!isAllowedMirrorOrSessionHost(host) && isKnownAdUrlPattern(rawUrl)) {
+            return FilterDecision.BLOCK
+        }
+        return FilterDecision.ALLOW
     }
 
     fun decideNavigation(
@@ -80,6 +83,9 @@ class RequestFilter(
         val host = UrlValidator.extractHost(rawUrl) ?: return FilterDecision.BLOCK
         val currentBlocklist = activeBlocklist
         if (currentBlocklist.isBlocked(host)) {
+            return FilterDecision.BLOCK
+        }
+        if (!isAllowedMirrorOrSessionHost(host) && isKnownAdUrlPattern(rawUrl)) {
             return FilterDecision.BLOCK
         }
         if (isForMainFrame && !isAllowedMirrorOrSessionHost(host)) {
@@ -104,6 +110,9 @@ class RequestFilter(
         if (isAdBlockEnabled && activeBlocklist.isBlocked(host)) {
             return FilterDecision.BLOCK
         }
+        if (isAdBlockEnabled && !isAllowedMirrorOrSessionHost(host) && isKnownAdUrlPattern(targetUrl)) {
+            return FilterDecision.BLOCK
+        }
         if (!UrlValidator.isSameSite(targetUrl, currentMainUrl) &&
             !isAllowedMirrorOrSessionHost(host)
         ) {
@@ -124,10 +133,37 @@ class RequestFilter(
             return FilterDecision.BLOCK
         }
         val host = UrlValidator.extractHost(rawUrl) ?: return FilterDecision.BLOCK
-        if (isAdBlockEnabled && activeBlocklist.isBlocked(host)) {
+        if (isAdBlockEnabled &&
+            (activeBlocklist.isBlocked(host) ||
+                (!isAllowedMirrorOrSessionHost(host) && isKnownAdUrlPattern(rawUrl)))
+        ) {
             return FilterDecision.BLOCK
         }
         return FilterDecision.ALLOW
+    }
+
+    fun isKnownAdUrlPattern(rawUrl: String?): Boolean {
+        val lower = rawUrl?.lowercase(Locale.ROOT) ?: return false
+        return AD_URL_SIGNATURES.any { lower.contains(it) }
+    }
+
+    fun isEligibleExternalLinkCandidate(
+        rawUrl: String?,
+        currentMainUrl: String?,
+        isUserGesture: Boolean,
+        isAdBlockEnabled: Boolean
+    ): Boolean {
+        if (!isUserGesture || UrlValidator.isBlockedNavigationUrl(rawUrl)) {
+            return false
+        }
+        val host = UrlValidator.extractHost(rawUrl) ?: return false
+        if (isAdBlockEnabled && (activeBlocklist.isBlocked(host) || isKnownAdUrlPattern(rawUrl))) {
+            return false
+        }
+        if (UrlValidator.isSameSite(rawUrl, currentMainUrl)) {
+            return false
+        }
+        return !isAllowedMirrorOrSessionHost(host)
     }
 
     private fun isAllowedMirrorOrSessionHost(host: String): Boolean =
@@ -148,23 +184,50 @@ class RequestFilter(
         hosts.mapNotNullTo(HashSet()) { AdBlocklist.normalizeDomain(it) }
 
     companion object {
+        private val AD_URL_SIGNATURES: List<String> = listOf(
+            "sub3=invoke_layer",
+            "invoke_layer",
+            "/jump/next.php",
+            "click?trvid=",
+            "/q3yj0q0s",
+            "&scrwidth=",
+            "/aclib.js",
+            "/script/suurl",
+            "js_build=iclick",
+            "/pixel/ase",
+            "/ut/hb.php",
+            "?uido=",
+            "&uido=",
+            "/invoke.js",
+            "/sfp.js"
+        )
+
         val DEFAULT_ALLOWED_MIRROR_HOSTS: Set<String> = setOf(
-            "futbol-libre.cam",
-            "futbolvivo.tv",
-            "futbollibregd.net",
-            "librefutbol.com.es",
             "tarjetaroja.pics",
+            "tarjetaroja.loan",
+            "futbolvivo.tv",
+            "futbolalvivo.com",
+            "futbollibregd.net",
+            "futbollibre.ws",
+            "librefutbol.com.es",
             "tarjetarojaonline.club",
+            "tarjetaroja.blog",
             "pirlotv.la",
             "pirlotvonline.co",
+            "pirlotvonine.net",
             "pirlotvlive.click",
+            "pirlotvweb.online",
             "rojadirectaenvivotv.uno",
+            "rojadirectatv.direct",
             "rojadirectatv.city",
+            "rojadirectatvlive.click",
             "rojadirectaya.com",
             "rojadirectv.co",
+            "rojadirectv.sbs",
             "pelotas.pro",
-            "futbol-libre.app",
-            "vivogoal.space"
+            "pelotalibretv.my",
+            "vivogoal.space",
+            "vivogol.space"
         )
     }
 }

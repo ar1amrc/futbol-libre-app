@@ -2,6 +2,20 @@
 
 Todos los cambios relevantes de **Fútbol en Casa** se documentan en este archivo siguiendo el formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.4.0] - 2026-12-12 — Fixes de vídeo en modales Fire TV, anti-popups, watchdog y 25 espejos activos
+
+### Añadido
+- Política pura en `domain/ExternalWindowPromptPolicy.kt` (`ExternalWindowPromptPolicyTest`) y filtro `RequestFilter.isEligibleExternalLinkCandidate` para ofrecer el modal TV Opción A tras doble intento manual en `<= 12 s` hacia enlaces externos legítimos no listados (**Abrir y permitir**, **Bloquear** o **Cerrar**).
+- Neutralizador DOM/JS `web/AdOverlayNeutralizerScript.kt` con `MutationObserver` para ocultar capas transparentes `position: fixed/absolute` de alto `z-index` (`invoke_layer`), tarjetas flotantes publicitarias (`"1 new message"`, enlaces `_blank` a publicidad) y bloquear `window.open` hacia URLs publicitarias.
+- Watchdog de arranque de carga (`10 s`) con barra de progreso inmediata en `MainActivity` para detectar bloqueos TCP silenciosos sin WARP y abrir la pantalla de error con acceso directo a **Activar túnel WARP**, **Probar otra dirección** y **Reintentar**.
+- Catálogo predefinido actualizado y validado a **25 espejos activos** (`MirrorSelector`, `RequestFilter.DEFAULT_ALLOWED_MIRROR_HOSTS`, `docs/constitution.md`): se establecen `https://tarjetaroja.pics/` como **Principal**, se eliminan los 2 dominios caídos (`futbol-libre.cam` y `futbol-libre.app/futbollibre`) y se añaden los 10 destinos de redirección activos junto con `vivogol.space`.
+- Ampliación de `assets/ad_blocklist.txt` con 27 nuevos dominios popunder/cargadores detectados en Fire TV y 15 firmas genéricas en `RequestFilter.AD_URL_SIGNATURES` (`sub3=invoke_layer`, `/jump/next.php`, `click?trvid=`, `/q3yj0q0s`, `&scrwidth=`, `/aclib.js`, `/script/suurl`, `js_build=iclick`, `/pixel/ase`, `/ut/hb.php`, `?uido=`, `&uido=`, `/invoke.js`, `/sfp.js`).
+
+### Corregido y cambiado
+- Unión aditiva (`embebida + remota válida + personalizada`) en `BlocklistManager.buildEffectiveBlocklist` (`BlocklistManagerTest`) y `BlocklistRepository`, evitando que la caché remota anule los nuevos bloqueos incluidos en el APK.
+- Corrección completa de reproducción en modales de vídeo y pantalla completa en Fire TV (`web/TvLayoutStyleScript.kt`, `web/FullscreenScript.kt`, `ui/MainActivity.kt`): transparencia sobre `iframe`/`body`/`html`, eliminación temporal de `border-radius`/`box-shadow`/`clip-path`/`overflow: hidden`, ocultación temporal (`visibility: hidden`) de elementos hermanos fuera del modal abierto, bloqueo/restauración instantánea del scroll (incluidos contenedores internos), realineación recursiva de `SurfaceView`, preservación de `webView.visibility = View.VISIBLE` en fullscreen Fire TV y omisión de `requestFullscreen()` cuando el `iframe` ya ocupa `>= 92 %` del viewport.
+- Versión actualizada a **`1.4.0`** (`versionCode = 10`) en `app/build.gradle.kts`.
+
 ## [1.3.0] - 2026-12-02 — Redirecciones de espejos dinámicos y confirmación en el visor
 
 ### Añadido

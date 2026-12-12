@@ -10,7 +10,7 @@ class UrlValidatorTest {
 
     @Test
     fun allowsDefaultHomeUrlAndValidHttpsUrls() {
-        assertEquals("https://futbol-libre.cam/", UrlValidator.DEFAULT_HOME_URL)
+        assertEquals("https://tarjetaroja.pics/", UrlValidator.DEFAULT_HOME_URL)
         assertTrue(UrlValidator.isAllowedHttpsUrl(UrlValidator.DEFAULT_HOME_URL))
         assertTrue(UrlValidator.isAllowedHttpsUrl("HTTPS://FutbolVivo.tv/partidos?dia=hoy#vivo"))
     }
