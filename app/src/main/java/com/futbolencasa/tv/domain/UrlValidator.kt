@@ -5,7 +5,7 @@ import java.util.Locale
 
 object UrlValidator {
 
-    const val DEFAULT_HOME_URL = "https://tarjetaroja.pics/"
+    const val DEFAULT_HOME_URL = "https://futbolvivo.tv/"
 
     private val COMPOUND_PUBLIC_SUFFIXES: Set<String> = setOf(
         "com.es", "nom.es", "org.es", "gob.es", "edu.es",

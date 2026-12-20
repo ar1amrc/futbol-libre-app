@@ -26,21 +26,32 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.futbolencasa.tv.BuildConfig
 import com.futbolencasa.tv.R
+import com.futbolencasa.tv.data.BlocklistRepository
+import com.futbolencasa.tv.data.MirrorHealthChecker
 import com.futbolencasa.tv.data.MirrorRepository
+import com.futbolencasa.tv.data.RemoteMirrorsSyncResult
+import com.futbolencasa.tv.data.WarpTunnelController
 import com.futbolencasa.tv.domain.MirrorMutationResult
 import com.futbolencasa.tv.domain.MirrorValidationError
 import com.futbolencasa.tv.domain.UrlValidator
 import com.futbolencasa.tv.domain.model.Mirror
+import com.futbolencasa.tv.domain.model.WarpTunnelState
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 
 class SettingsActivity : Activity() {
 
     private lateinit var mirrorRepository: MirrorRepository
+    private lateinit var blocklistRepository: BlocklistRepository
     private lateinit var settingsContentContainer: LinearLayout
     private lateinit var settingsSubtitle: TextView
     private lateinit var checkUpdatesButton: Button
     private lateinit var blocklistButton: Button
     private lateinit var warpSettingsButton: Button
     private lateinit var addMirrorButton: Button
+    private lateinit var checkMirrorsButton: Button
+    private lateinit var syncMirrorsButton: Button
+    private lateinit var restoreMirrorsButton: Button
     private lateinit var backToViewerButton: Button
     private lateinit var mirrorListContainer: LinearLayout
     private lateinit var editorOverlay: FrameLayout
@@ -58,7 +69,10 @@ class SettingsActivity : Activity() {
 
     private val statusHandler = Handler(Looper.getMainLooper())
     private val hideStatusRunnable = Runnable { settingsStatusBanner.visibility = View.GONE }
+    private val mirrorMaintenanceExecutor: ExecutorService = Executors.newSingleThreadExecutor()
+    private val mirrorHealthChecker = MirrorHealthChecker()
 
+    private var isMirrorTaskRunning: Boolean = false
     private var editingOriginalUrl: String? = null
     private var pendingDeleteUrl: String? = null
     private var consumedBackPress: Boolean = false
@@ -70,6 +84,7 @@ class SettingsActivity : Activity() {
         hideSystemBars()
 
         mirrorRepository = MirrorRepository(this)
+        blocklistRepository = BlocklistRepository(this)
         bindViews()
         updateFlowController = UpdateFlowController(
             activity = this,
@@ -99,6 +114,7 @@ class SettingsActivity : Activity() {
 
     override fun onDestroy() {
         statusHandler.removeCallbacks(hideStatusRunnable)
+        mirrorMaintenanceExecutor.shutdownNow()
         updateFlowController.destroy()
         super.onDestroy()
     }
@@ -160,6 +176,9 @@ class SettingsActivity : Activity() {
         blocklistButton = findViewById(R.id.blocklistButton)
         warpSettingsButton = findViewById(R.id.warpSettingsButton)
         addMirrorButton = findViewById(R.id.addMirrorButton)
+        checkMirrorsButton = findViewById(R.id.checkMirrorsButton)
+        syncMirrorsButton = findViewById(R.id.syncMirrorsButton)
+        restoreMirrorsButton = findViewById(R.id.restoreMirrorsButton)
         backToViewerButton = findViewById(R.id.backToViewerButton)
         mirrorListContainer = findViewById(R.id.mirrorListContainer)
         editorOverlay = findViewById(R.id.editorOverlay)
@@ -190,6 +209,15 @@ class SettingsActivity : Activity() {
         }
         addMirrorButton.setOnClickListener {
             openEditor(originalUrl = null)
+        }
+        checkMirrorsButton.setOnClickListener {
+            triggerMirrorHealthCheck()
+        }
+        syncMirrorsButton.setOnClickListener {
+            triggerRemoteMirrorsSync()
+        }
+        restoreMirrorsButton.setOnClickListener {
+            restoreDefaultMirrors()
         }
         backToViewerButton.setOnClickListener {
             finish()
@@ -222,9 +250,20 @@ class SettingsActivity : Activity() {
         val activeKey = UrlValidator.canonicalKey(activeMirror.url)
         val requestedFocusKey = UrlValidator.canonicalKey(focusUrl) ?: activeKey
 
+        val catalogStatus = mirrorRepository.getCatalogStatus()
+        val statusSuffix = buildString {
+            if (catalogStatus.hiddenDeadCount > 0) {
+                append(getString(R.string.settings_subtitle_hidden_tag, catalogStatus.hiddenDeadCount))
+            }
+            if (catalogStatus.isUsingRemote) {
+                append(getString(R.string.settings_subtitle_remote_tag))
+            }
+        }
         settingsSubtitle.text = getString(
-            R.string.settings_subtitle_with_version,
+            R.string.settings_subtitle_full,
             activeMirror.label,
+            catalogStatus.visibleCount,
+            statusSuffix,
             BuildConfig.VERSION_NAME
         )
         mirrorListContainer.removeAllViews()
@@ -340,25 +379,23 @@ class SettingsActivity : Activity() {
 
     private fun wireFocusNavigation(rows: List<MirrorRow>) {
         if (rows.isEmpty()) {
-            checkUpdatesButton.nextFocusDownId = checkUpdatesButton.id
-            warpSettingsButton.nextFocusDownId = warpSettingsButton.id
-            blocklistButton.nextFocusDownId = blocklistButton.id
-            addMirrorButton.nextFocusDownId = addMirrorButton.id
+            checkMirrorsButton.nextFocusDownId = checkMirrorsButton.id
+            syncMirrorsButton.nextFocusDownId = syncMirrorsButton.id
+            restoreMirrorsButton.nextFocusDownId = restoreMirrorsButton.id
             backToViewerButton.nextFocusDownId = checkUpdatesButton.id
             return
         }
         val firstRow = rows.first()
-        checkUpdatesButton.nextFocusDownId = firstRow.primary.id
-        warpSettingsButton.nextFocusDownId = firstRow.primary.id
-        blocklistButton.nextFocusDownId = firstRow.primary.id
-        addMirrorButton.nextFocusDownId = firstRow.primary.id
+        checkMirrorsButton.nextFocusDownId = firstRow.primary.id
+        syncMirrorsButton.nextFocusDownId = firstRow.primary.id
+        restoreMirrorsButton.nextFocusDownId = firstRow.primary.id
         backToViewerButton.nextFocusDownId = checkUpdatesButton.id
 
         rows.forEachIndexed { index, row ->
             val previousRow = rows.getOrNull(index - 1)
             val nextRow = rows.getOrNull(index + 1)
 
-            row.primary.nextFocusUpId = previousRow?.primary?.id ?: R.id.addMirrorButton
+            row.primary.nextFocusUpId = previousRow?.primary?.id ?: R.id.checkMirrorsButton
             row.primary.nextFocusDownId = nextRow?.primary?.id ?: row.primary.id
             row.primary.nextFocusLeftId = row.primary.id
             row.primary.nextFocusRightId = row.edit?.id ?: row.primary.id
@@ -368,15 +405,104 @@ class SettingsActivity : Activity() {
             if (edit != null && delete != null) {
                 edit.nextFocusLeftId = row.primary.id
                 edit.nextFocusRightId = delete.id
-                edit.nextFocusUpId = previousRow?.edit?.id ?: previousRow?.primary?.id ?: R.id.blocklistButton
+                edit.nextFocusUpId = previousRow?.edit?.id ?: previousRow?.primary?.id ?: R.id.syncMirrorsButton
                 edit.nextFocusDownId = nextRow?.edit?.id ?: nextRow?.primary?.id ?: edit.id
 
                 delete.nextFocusLeftId = edit.id
                 delete.nextFocusRightId = delete.id
-                delete.nextFocusUpId = previousRow?.delete?.id ?: previousRow?.primary?.id ?: R.id.checkUpdatesButton
+                delete.nextFocusUpId = previousRow?.delete?.id ?: previousRow?.primary?.id ?: R.id.restoreMirrorsButton
                 delete.nextFocusDownId = nextRow?.delete?.id ?: nextRow?.primary?.id ?: delete.id
             }
         }
+    }
+
+    private fun triggerMirrorHealthCheck() {
+        if (isMirrorTaskRunning) {
+            return
+        }
+        val mirrors = mirrorRepository.getMirrors()
+        val allowedHosts = mirrorRepository.getAllowedHosts()
+        val adBlocklist = blocklistRepository.getEffectiveBlocklist(allowedHosts)
+        val isWarpConnected = WarpTunnelController.getState() == WarpTunnelState.CONNECTED
+
+        setMirrorButtonsEnabled(false)
+        showStatusBanner(getString(R.string.settings_mirrors_checking, mirrors.size))
+        mirrorMaintenanceExecutor.execute {
+            val plan = mirrorHealthChecker.checkAll(
+                mirrors = mirrors,
+                existingAllowedHosts = allowedHosts,
+                adBlocklist = adBlocklist,
+                isWarpConnected = isWarpConnected
+            )
+            val applyResult = mirrorRepository.applyHealthPlan(plan)
+            statusHandler.post {
+                if (isDestroyed || isFinishing) {
+                    return@post
+                }
+                setMirrorButtonsEnabled(true)
+                renderMirrors(focusUrl = applyResult.newActiveUrl)
+                val message = if (plan.skippedHidingDueToWarpOff) {
+                    getString(
+                        R.string.settings_mirrors_check_warp_warning,
+                        plan.aliveCount,
+                        plan.timeoutCount + plan.deadCount
+                    )
+                } else {
+                    getString(
+                        R.string.settings_mirrors_check_done,
+                        plan.totalChecked,
+                        plan.aliveCount,
+                        applyResult.hiddenAppliedCount,
+                        applyResult.addedCount
+                    )
+                }
+                showStatusBanner(message)
+            }
+        }
+    }
+
+    private fun triggerRemoteMirrorsSync() {
+        if (isMirrorTaskRunning) {
+            return
+        }
+        setMirrorButtonsEnabled(false)
+        showStatusBanner(getString(R.string.settings_mirrors_syncing))
+        mirrorMaintenanceExecutor.execute {
+            val result = mirrorRepository.syncRemote(BuildConfig.VERSION_NAME)
+            statusHandler.post {
+                if (isDestroyed || isFinishing) {
+                    return@post
+                }
+                setMirrorButtonsEnabled(true)
+                renderMirrors()
+                val message = when (result) {
+                    is RemoteMirrorsSyncResult.Updated ->
+                        getString(R.string.settings_mirrors_sync_updated, result.totalCount)
+                    is RemoteMirrorsSyncResult.Unchanged ->
+                        getString(R.string.settings_mirrors_sync_unchanged, result.totalCount)
+                    RemoteMirrorsSyncResult.Failed ->
+                        getString(R.string.settings_mirrors_sync_failed)
+                }
+                showStatusBanner(message)
+            }
+        }
+    }
+
+    private fun restoreDefaultMirrors() {
+        if (isMirrorTaskRunning) {
+            return
+        }
+        mirrorRepository.restoreDefaultCatalog()
+        val count = mirrorRepository.getMirrors().size
+        renderMirrors()
+        showStatusBanner(getString(R.string.settings_mirrors_restored, count))
+    }
+
+    private fun setMirrorButtonsEnabled(enabled: Boolean) {
+        isMirrorTaskRunning = !enabled
+        checkMirrorsButton.isEnabled = enabled
+        syncMirrorsButton.isEnabled = enabled
+        restoreMirrorsButton.isEnabled = enabled
     }
 
     private fun openEditor(originalUrl: String?) {

@@ -2,6 +2,19 @@
 
 Todos los cambios relevantes de **Fútbol en Casa** se documentan en este archivo siguiendo el formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.5.0] - 2026-12-20 — Espejos remotos desde GitHub, comprobación automática y futbolvivo.tv Principal
+
+### Añadido
+- Catálogo fuente `app/src/main/assets/mirrors.txt` con 25 direcciones HTTPS y carga defensiva en `data/MirrorsLoader.kt` (con `MirrorSelector.BUILT_IN_MIRRORS` como respaldo).
+- Lógica pura en `domain/MirrorCatalogManager.kt` (`MirrorCatalogManagerTest`) y `domain/MirrorHealthEvaluator.kt` (`MirrorHealthEvaluatorTest`) para validación remota segura (`<= 64 KB`, anti-HTML), mezcla de catálogo base/remoto + propias + ocultas (`>= 1` siempre visible), clasificación HTTP/red (`2xx/403/405/429` vivas; `404/410/5xx/NXDOMAIN/SSL` caídas), filtrado de redirecciones contra `AdBlocklist` y `RequestFilter.isKnownAdUrlPattern`, y protección con WARP desconectado (no oculta timeouts ni oculta nada si falla `> 50 %`).
+- Sincronización remota desde `raw.githubusercontent.com` (`data/RemoteMirrorsClient.kt`, lista blanca `ALLOWED_GITHUB_HOSTS`, sin *rate limit* de API REST) y escáner paralelo (`data/MirrorHealthChecker.kt`, 4 hilos, máx. 3 saltos HTTPS, timeouts `5 s`/`6 s`) integrados en `data/MirrorRepository.kt` con caché atómica `remote_mirrors.txt`.
+- Segunda fila D-pad en **Direcciones y ajustes** (`activity_settings.xml`, `SettingsActivity.kt`) con **Comprobar direcciones**, **Actualizar desde GitHub** y **Restaurar lista**, subtítulo con conteo/estado y mantenimiento automático cada `24 h` en segundo plano desde `MainActivity.kt` (cambio automático si cae la dirección activa en pantalla de error).
+- Script `scripts/check_mirrors.py` (stdlib Python 3, `--dry-run`, salvaguarda `< 3`) y workflow diario/manual `.github/workflows/update-mirrors.yml` (`06:00 UTC`, commit `[skip ci]` solo si cambia `mirrors.txt`).
+
+### Cambiado
+- Dirección **Principal** cambiada a `https://futbolvivo.tv/` (`UrlValidator.DEFAULT_HOME_URL`, `app/src/main/assets/mirrors.txt`, `MirrorSelector.BUILT_IN_MIRRORS`, `RequestFilter.DEFAULT_ALLOWED_MIRROR_HOSTS` y `docs/constitution.md`); `https://tarjetaroja.pics/` pasa a **Alternativa 1**.
+- Versión actualizada a **`1.5.0`** (`versionCode = 12`) en `app/build.gradle.kts`.
+
 ## [1.4.1] - 2026-12-12 — Auto-actualización resiliente sin rate-limit de API GitHub
 
 ### Añadido

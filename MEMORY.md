@@ -2,9 +2,9 @@
 Memoria dinámica entre sesiones. Máximo ~50 líneas: resume o elimina lo que ya no aporte.
 
 ## Estado actual
-- Fase: Fase 3 en curso — Spec `016-fix-auto-actualizacion-sin-rate-limit` (`v1.4.1`, `versionCode = 11`) completada y publicada en GitHub Releases con tag `v1.4.1` (`specs/001..016` completadas).
-- Últimas releases publicadas en GitHub: `1.3.0` (`e7e36c6`, tag `v1.3.0`), `1.4.0` (`663df19`, tag `v1.4.0`), `1.4.1` (tag `v1.4.1`).
-- Novedades recientes (`1.4.0`–`1.4.1`): 25 espejos (`tarjetaroja.pics` Principal), modales Fire TV, watchdog `10 s`, unión de blocklist, anti-popups y auto-actualización resiliente sin rate-limit API (`HEAD /releases/latest` + cola diferida).
+- Fase: Fase 3 en curso — Spec `017-espejos-remotos-y-comprobacion-automatica` (`v1.5.0`, `versionCode = 12`) completada y verificada en Fire TV (`specs/001..017` completadas).
+- Últimas releases publicadas en GitHub: `1.3.0` (`e7e36c6`, tag `v1.3.0`), `1.4.0` (`663df19`, tag `v1.4.0`), `1.4.1` (`9b56b3d`, tag `v1.4.1`); `1.5.0` en `main` (pendiente de tag de release si el usuario lo solicita).
+- Novedades recientes (`1.4.0`–`1.5.0`): `assets/mirrors.txt` con `futbolvivo.tv` Principal, sync remota desde GitHub (24 h / manual), comprobación automática con protección WARP y workflow diario `update-mirrors.yml`, modales Fire TV, watchdog `10 s`, unión de blocklist y auto-actualización sin rate-limit API.
 
 ## Decisiones (y por qué)
 - **Enfoque WebView envoltorio**: abre la web a pantalla completa con mando y bloqueo; se descartó app con UI propia + scraping por fragilidad.

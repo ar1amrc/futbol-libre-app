@@ -1,0 +1,28 @@
+# Lista oficial de direcciones de Fútbol en Casa.
+# Una URL HTTPS por línea. La primera línea se usa como "Principal".
+# Las líneas vacías o que empiezan por '#' se ignoran.
+https://futbolvivo.tv/
+https://tarjetaroja.pics/
+https://tarjetaroja.loan/
+https://futbolalvivo.com/
+https://futbollibregd.net/
+https://futbollibre.ws/
+https://librefutbol.com.es/
+https://tarjetarojaonline.club/
+https://tarjetaroja.blog/
+https://pirlotv.la/home.php
+https://pirlotvonline.co/
+https://pirlotvonine.net/
+https://www.pirlotvlive.click/
+https://www.pirlotvweb.online/
+https://rojadirectaenvivotv.uno/
+https://rojadirectatv.direct/
+https://www.rojadirectatv.city/
+https://www.rojadirectatvlive.click/
+https://rojadirectaya.com/
+https://www.rojadirectv.co/
+https://www.rojadirectv.sbs/
+https://pelotas.pro/
+https://pelotalibretv.my/
+https://vivogoal.space/
+https://vivogol.space/

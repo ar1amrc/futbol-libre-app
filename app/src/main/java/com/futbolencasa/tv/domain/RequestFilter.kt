@@ -142,10 +142,7 @@ class RequestFilter(
         return FilterDecision.ALLOW
     }
 
-    fun isKnownAdUrlPattern(rawUrl: String?): Boolean {
-        val lower = rawUrl?.lowercase(Locale.ROOT) ?: return false
-        return AD_URL_SIGNATURES.any { lower.contains(it) }
-    }
+    fun isKnownAdUrlPattern(rawUrl: String?): Boolean = Companion.isKnownAdUrlPattern(rawUrl)
 
     fun isEligibleExternalLinkCandidate(
         rawUrl: String?,
@@ -202,10 +199,15 @@ class RequestFilter(
             "/sfp.js"
         )
 
+        fun isKnownAdUrlPattern(rawUrl: String?): Boolean {
+            val lower = rawUrl?.lowercase(Locale.ROOT) ?: return false
+            return AD_URL_SIGNATURES.any { lower.contains(it) }
+        }
+
         val DEFAULT_ALLOWED_MIRROR_HOSTS: Set<String> = setOf(
+            "futbolvivo.tv",
             "tarjetaroja.pics",
             "tarjetaroja.loan",
-            "futbolvivo.tv",
             "futbolalvivo.com",
             "futbollibregd.net",
             "futbollibre.ws",

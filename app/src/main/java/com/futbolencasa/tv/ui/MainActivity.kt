@@ -40,7 +40,9 @@ import androidx.core.view.WindowInsetsControllerCompat
 import com.futbolencasa.tv.BuildConfig
 import com.futbolencasa.tv.R
 import com.futbolencasa.tv.data.BlocklistRepository
+import com.futbolencasa.tv.data.MirrorHealthChecker
 import com.futbolencasa.tv.data.MirrorRepository
+import com.futbolencasa.tv.data.RemoteMirrorsSyncResult
 import com.futbolencasa.tv.data.RemoteSyncResult
 import com.futbolencasa.tv.data.WarpConnectResult
 import com.futbolencasa.tv.data.WarpRegistrationClient
@@ -127,7 +129,9 @@ class MainActivity : Activity() {
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val blocklistSyncExecutor: ExecutorService = Executors.newSingleThreadExecutor()
+    private val mirrorsMaintenanceExecutor: ExecutorService = Executors.newSingleThreadExecutor()
     private val warpRegistrationExecutor: ExecutorService = Executors.newSingleThreadExecutor()
+    private val mirrorHealthChecker = MirrorHealthChecker()
     private val warpRegistrationClient = WarpRegistrationClient()
     private val hideExitHintRunnable = Runnable { exitHintBanner.visibility = View.GONE }
     private val hideCursorRunnable = Runnable { cursorOverlay.visibility = View.GONE }
@@ -326,6 +330,7 @@ class MainActivity : Activity() {
         cancelPendingRedirectPrompt()
         WarpTunnelController.removeListener(warpStateListener)
         blocklistSyncExecutor.shutdownNow()
+        mirrorsMaintenanceExecutor.shutdownNow()
         warpRegistrationExecutor.shutdownNow()
         if (isFinishing) {
             WarpTunnelController.disconnectOnAppExit(this)
@@ -1200,6 +1205,70 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun maybeAutoSyncAndCheckMirrors() {
+        val shouldSync = mirrorRepository.shouldAutoSync()
+        val shouldCheck = mirrorRepository.shouldAutoHealthCheck()
+        if (!shouldSync && !shouldCheck) {
+            return
+        }
+        val isWarpConnected = WarpTunnelController.getState() == WarpTunnelState.CONNECTED
+        mirrorsMaintenanceExecutor.execute {
+            var catalogUpdated = false
+            var activeMirrorChanged = false
+            var newActiveUrl = activeMirrorUrl
+
+            if (shouldSync) {
+                val syncResult = mirrorRepository.syncRemote(BuildConfig.VERSION_NAME)
+                if (syncResult is RemoteMirrorsSyncResult.Updated) {
+                    catalogUpdated = true
+                }
+            }
+
+            if (shouldCheck) {
+                val mirrors = mirrorRepository.getMirrors()
+                val allowedHosts = mirrorRepository.getAllowedHosts()
+                val adBlocklist = blocklistRepository.getEffectiveBlocklist(allowedHosts)
+                val plan = mirrorHealthChecker.checkAll(
+                    mirrors = mirrors,
+                    existingAllowedHosts = allowedHosts,
+                    adBlocklist = adBlocklist,
+                    isWarpConnected = isWarpConnected
+                )
+                val applyResult = mirrorRepository.applyHealthPlan(plan)
+                if (applyResult.hiddenAppliedCount > 0 || applyResult.addedCount > 0) {
+                    catalogUpdated = true
+                }
+                if (applyResult.activeMirrorChanged) {
+                    activeMirrorChanged = true
+                    newActiveUrl = applyResult.newActiveUrl
+                }
+            }
+
+            if (catalogUpdated || activeMirrorChanged) {
+                mainHandler.post {
+                    if (isDestroyed || isFinishing || !isWebViewAvailable) {
+                        return@post
+                    }
+                    val refreshedHosts = mirrorRepository.getAllowedHosts()
+                    requestFilter.updateAllowedMirrorHosts(refreshedHosts)
+                    requestFilter.updateBlocklist(
+                        blocklistRepository.getEffectiveBlocklist(refreshedHosts)
+                    )
+                    if (activeMirrorChanged) {
+                        activeMirrorUrl = newActiveUrl
+                        if (errorOverlay.visibility == View.VISIBLE) {
+                            val newLabel = mirrorRepository.getActiveMirror().label
+                            showTemporaryHint(
+                                getString(R.string.settings_mirrors_active_changed_hint, newLabel)
+                            )
+                            loadSecureUrl(activeMirrorUrl, isMirrorEntry = true)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     private fun showMissingWebViewFallback() {
         val horizontalPadding = dpToPx(48)
         val container = LinearLayout(this).apply {
@@ -1441,6 +1510,7 @@ class MainActivity : Activity() {
         loadSecureUrl(activeMirrorUrl, isMirrorEntry = true)
         updateFlowController.checkForUpdates(isManual = false)
         maybeAutoSyncBlocklist()
+        maybeAutoSyncAndCheckMirrors()
     }
 
     private fun resetAndReloadAfterNetworkChange(explicitUrl: String? = null) {

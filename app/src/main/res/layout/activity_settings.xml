@@ -68,7 +68,7 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="18dp"
+            android:layout_marginBottom="10dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -78,6 +78,7 @@
                 android:layout_height="wrap_content"
                 android:background="@drawable/tv_button_bg"
                 android:minHeight="48dp"
+                android:nextFocusDown="@+id/checkMirrorsButton"
                 android:nextFocusLeft="@+id/addMirrorButton"
                 android:nextFocusRight="@+id/blocklistButton"
                 android:nextFocusUp="@+id/backToViewerButton"
@@ -94,6 +95,7 @@
                 android:layout_marginStart="10dp"
                 android:background="@drawable/tv_button_bg"
                 android:minHeight="48dp"
+                android:nextFocusDown="@+id/syncMirrorsButton"
                 android:nextFocusLeft="@+id/addMirrorButton"
                 android:nextFocusRight="@+id/warpSettingsButton"
                 android:nextFocusUp="@+id/backToViewerButton"
@@ -110,6 +112,7 @@
                 android:layout_marginStart="10dp"
                 android:background="@drawable/tv_button_bg"
                 android:minHeight="48dp"
+                android:nextFocusDown="@+id/restoreMirrorsButton"
                 android:nextFocusLeft="@+id/blocklistButton"
                 android:nextFocusRight="@+id/checkUpdatesButton"
                 android:nextFocusUp="@+id/backToViewerButton"
@@ -126,6 +129,7 @@
                 android:layout_marginStart="10dp"
                 android:background="@drawable/tv_button_bg"
                 android:minHeight="48dp"
+                android:nextFocusDown="@+id/restoreMirrorsButton"
                 android:nextFocusLeft="@+id/warpSettingsButton"
                 android:nextFocusRight="@+id/checkUpdatesButton"
                 android:nextFocusUp="@+id/backToViewerButton"
@@ -134,6 +138,62 @@
                 android:textAllCaps="false"
                 android:textColor="@color/text_primary"
                 android:textSize="17sp" />
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/checkMirrorsButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/tv_button_bg"
+                android:minHeight="44dp"
+                android:nextFocusLeft="@+id/checkMirrorsButton"
+                android:nextFocusRight="@+id/syncMirrorsButton"
+                android:nextFocusUp="@+id/addMirrorButton"
+                android:paddingHorizontal="14dp"
+                android:text="@string/settings_check_mirrors_button"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                android:textSize="16sp" />
+
+            <Button
+                android:id="@+id/syncMirrorsButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:background="@drawable/tv_button_bg"
+                android:minHeight="44dp"
+                android:nextFocusLeft="@+id/checkMirrorsButton"
+                android:nextFocusRight="@+id/restoreMirrorsButton"
+                android:nextFocusUp="@+id/blocklistButton"
+                android:paddingHorizontal="14dp"
+                android:text="@string/settings_sync_mirrors_button"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                android:textSize="16sp" />
+
+            <Button
+                android:id="@+id/restoreMirrorsButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:background="@drawable/tv_button_bg"
+                android:minHeight="44dp"
+                android:nextFocusLeft="@+id/syncMirrorsButton"
+                android:nextFocusRight="@+id/restoreMirrorsButton"
+                android:nextFocusUp="@+id/warpSettingsButton"
+                android:paddingHorizontal="14dp"
+                android:text="@string/settings_restore_mirrors_button"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                android:textSize="16sp" />
 
         </LinearLayout>
 

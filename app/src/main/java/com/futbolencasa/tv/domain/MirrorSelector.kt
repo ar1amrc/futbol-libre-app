@@ -29,12 +29,12 @@ object MirrorSelector {
             isBuiltIn = true
         ),
         Mirror(
-            url = "https://tarjetaroja.loan/",
+            url = "https://tarjetaroja.pics/",
             label = "Alternativa 1",
             isBuiltIn = true
         ),
         Mirror(
-            url = "https://futbolvivo.tv/",
+            url = "https://tarjetaroja.loan/",
             label = "Alternativa 2",
             isBuiltIn = true
         ),
@@ -153,11 +153,14 @@ object MirrorSelector {
     private val builtInKeys: Set<String> =
         BUILT_IN_MIRRORS.mapNotNullTo(HashSet()) { UrlValidator.canonicalKey(it.url) }
 
-    fun parseStoredCustomUrls(serialized: String?): List<String> {
+    fun parseStoredCustomUrls(
+        serialized: String?,
+        baseMirrors: List<Mirror> = BUILT_IN_MIRRORS
+    ): List<String> {
         if (serialized.isNullOrBlank()) {
             return emptyList()
         }
-        val seenKeys = builtInKeys.toMutableSet()
+        val seenKeys = keysFor(baseMirrors).toMutableSet()
         val result = mutableListOf<String>()
         serialized.lineSequence().forEach { line ->
             val trimmed = line.trim()
@@ -175,9 +178,13 @@ object MirrorSelector {
 
     fun serializeCustomUrls(urls: List<String>): String = urls.joinToString("\n")
 
-    fun buildCatalog(rawCustomUrls: List<String>): List<Mirror> {
-        val catalog = BUILT_IN_MIRRORS.toMutableList()
-        val seenKeys = builtInKeys.toMutableSet()
+    fun buildCatalog(
+        rawCustomUrls: List<String>,
+        baseMirrors: List<Mirror> = BUILT_IN_MIRRORS
+    ): List<Mirror> {
+        val effectiveBase = baseMirrors.ifEmpty { BUILT_IN_MIRRORS }
+        val catalog = effectiveBase.toMutableList()
+        val seenKeys = keysFor(effectiveBase).toMutableSet()
         rawCustomUrls.forEach { rawUrl ->
             val normalized = UrlValidator.normalizeUserInputUrl(rawUrl) ?: return@forEach
             val key = UrlValidator.canonicalKey(normalized) ?: return@forEach
@@ -224,7 +231,8 @@ object MirrorSelector {
 
     fun addCustomMirror(
         rawCustomUrls: List<String>,
-        rawInput: String?
+        rawInput: String?,
+        baseMirrors: List<Mirror> = BUILT_IN_MIRRORS
     ): MirrorMutationResult {
         if (rawInput.isNullOrBlank()) {
             return MirrorMutationResult.Failure(MirrorValidationError.EMPTY)
@@ -234,7 +242,7 @@ object MirrorSelector {
         val newKey = UrlValidator.canonicalKey(normalized)
             ?: return MirrorMutationResult.Failure(MirrorValidationError.INVALID_OR_INSECURE)
 
-        val catalog = buildCatalog(rawCustomUrls)
+        val catalog = buildCatalog(rawCustomUrls, baseMirrors)
         if (catalog.any { UrlValidator.canonicalKey(it.url) == newKey }) {
             return MirrorMutationResult.Failure(MirrorValidationError.DUPLICATE)
         }
@@ -251,14 +259,16 @@ object MirrorSelector {
         rawCustomUrls: List<String>,
         currentActiveUrl: String?,
         originalUrl: String,
-        rawNewInput: String?
+        rawNewInput: String?,
+        baseMirrors: List<Mirror> = BUILT_IN_MIRRORS
     ): MirrorMutationResult {
+        val effectiveBaseKeys = keysFor(baseMirrors.ifEmpty { BUILT_IN_MIRRORS })
         val originalKey = UrlValidator.canonicalKey(originalUrl)
-        if (originalKey != null && originalKey in builtInKeys) {
+        if (originalKey != null && originalKey in effectiveBaseKeys) {
             return MirrorMutationResult.Failure(MirrorValidationError.PROTECTED_BUILT_IN)
         }
 
-        val customList = cleanCustomList(rawCustomUrls).toMutableList()
+        val customList = cleanCustomList(rawCustomUrls, baseMirrors).toMutableList()
         val targetIndex = if (originalKey == null) {
             -1
         } else {
@@ -276,7 +286,7 @@ object MirrorSelector {
         val newKey = UrlValidator.canonicalKey(normalized)
             ?: return MirrorMutationResult.Failure(MirrorValidationError.INVALID_OR_INSECURE)
 
-        if (newKey in builtInKeys) {
+        if (newKey in effectiveBaseKeys) {
             return MirrorMutationResult.Failure(MirrorValidationError.DUPLICATE)
         }
         val collidesWithOtherCustom = customList.withIndex().any { (index, url) ->
@@ -303,14 +313,17 @@ object MirrorSelector {
     fun deleteCustomMirror(
         rawCustomUrls: List<String>,
         currentActiveUrl: String?,
-        targetUrl: String
+        targetUrl: String,
+        baseMirrors: List<Mirror> = BUILT_IN_MIRRORS
     ): MirrorMutationResult {
+        val effectiveBase = baseMirrors.ifEmpty { BUILT_IN_MIRRORS }
+        val effectiveBaseKeys = keysFor(effectiveBase)
         val targetKey = UrlValidator.canonicalKey(targetUrl)
-        if (targetKey != null && targetKey in builtInKeys) {
+        if (targetKey != null && targetKey in effectiveBaseKeys) {
             return MirrorMutationResult.Failure(MirrorValidationError.PROTECTED_BUILT_IN)
         }
 
-        val customList = cleanCustomList(rawCustomUrls).toMutableList()
+        val customList = cleanCustomList(rawCustomUrls, effectiveBase).toMutableList()
         val targetIndex = if (targetKey == null) {
             -1
         } else {
@@ -323,7 +336,7 @@ object MirrorSelector {
         customList.removeAt(targetIndex)
         val activeKey = UrlValidator.canonicalKey(currentActiveUrl)
         val updatedActiveUrl = if (activeKey != null && activeKey == targetKey) {
-            BUILT_IN_MIRRORS.first().url
+            effectiveBase.first().url
         } else {
             null
         }
@@ -334,8 +347,17 @@ object MirrorSelector {
         )
     }
 
-    private fun cleanCustomList(rawCustomUrls: List<String>): List<String> =
-        buildCatalog(rawCustomUrls).filter { !it.isBuiltIn }.map { it.url }
+    private fun keysFor(mirrors: List<Mirror>): Set<String> =
+        if (mirrors === BUILT_IN_MIRRORS) {
+            builtInKeys
+        } else {
+            mirrors.mapNotNullTo(HashSet()) { UrlValidator.canonicalKey(it.url) }
+        }
+
+    private fun cleanCustomList(
+        rawCustomUrls: List<String>,
+        baseMirrors: List<Mirror> = BUILT_IN_MIRRORS
+    ): List<String> = buildCatalog(rawCustomUrls, baseMirrors).filter { !it.isBuiltIn }.map { it.url }
 
     private fun toCustomMirror(normalizedUrl: String): Mirror = Mirror(
         url = normalizedUrl,

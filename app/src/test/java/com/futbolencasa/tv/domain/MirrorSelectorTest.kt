@@ -15,9 +15,9 @@ class MirrorSelectorTest {
 
         assertEquals(
             listOf(
-                Mirror("https://tarjetaroja.pics/", "Principal", isBuiltIn = true),
-                Mirror("https://tarjetaroja.loan/", "Alternativa 1", isBuiltIn = true),
-                Mirror("https://futbolvivo.tv/", "Alternativa 2", isBuiltIn = true),
+                Mirror("https://futbolvivo.tv/", "Principal", isBuiltIn = true),
+                Mirror("https://tarjetaroja.pics/", "Alternativa 1", isBuiltIn = true),
+                Mirror("https://tarjetaroja.loan/", "Alternativa 2", isBuiltIn = true),
                 Mirror("https://futbolalvivo.com/", "Alternativa 3", isBuiltIn = true),
                 Mirror("https://futbollibregd.net/", "Alternativa 4", isBuiltIn = true),
                 Mirror("https://futbollibre.ws/", "Alternativa 5", isBuiltIn = true),
@@ -90,7 +90,8 @@ class MirrorSelectorTest {
     fun resolveActiveMirrorMatchesCanonicalUrlOrFallsBackToPrincipal() {
         val catalog = MirrorSelector.buildCatalog(listOf("custom.example/vivo"))
 
-        assertEquals(catalog[2], MirrorSelector.resolveActiveMirror(catalog, "futbolvivo.tv"))
+        assertEquals(catalog[0], MirrorSelector.resolveActiveMirror(catalog, "futbolvivo.tv"))
+        assertEquals(catalog[1], MirrorSelector.resolveActiveMirror(catalog, "tarjetaroja.pics"))
         assertEquals(catalog[25], MirrorSelector.resolveActiveMirror(catalog, "https://CUSTOM.example/vivo"))
         assertEquals(catalog[0], MirrorSelector.resolveActiveMirror(catalog, null))
         assertEquals(catalog[0], MirrorSelector.resolveActiveMirror(catalog, "https://eliminada.example/"))
@@ -114,9 +115,9 @@ class MirrorSelectorTest {
 
         assertEquals(
             setOf(
+                "futbolvivo.tv",
                 "tarjetaroja.pics",
                 "tarjetaroja.loan",
-                "futbolvivo.tv",
                 "futbolalvivo.com",
                 "futbollibregd.net",
                 "futbollibre.ws",

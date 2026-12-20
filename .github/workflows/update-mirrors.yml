@@ -1,0 +1,43 @@
+name: Actualizar Mirrors
+
+on:
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-mirrors
+  cancel-in-progress: true
+
+jobs:
+  check-and-update-mirrors:
+    name: Comprobar y actualizar mirrors.txt
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Ejecutar escaneo de direcciones
+        run: python3 scripts/check_mirrors.py
+
+      - name: Guardar cambios si mirrors.txt cambió
+        run: |
+          if git diff --quiet app/src/main/assets/mirrors.txt; then
+            echo "Sin cambios en mirrors.txt."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/src/main/assets/mirrors.txt
+          git commit -m "chore(mirrors): actualizar lista automática de direcciones [skip ci]"
+          git push

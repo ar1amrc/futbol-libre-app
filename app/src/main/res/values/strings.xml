@@ -166,4 +166,19 @@
     <string name="external_link_confirm_detail">Esta página intenta abrir otro dominio:\n%1$s</string>
     <string name="external_link_action_open_and_add">Abrir y permitir</string>
     <string name="external_link_allowed_hint">Dominio permitido: %1$s</string>
+    <string name="settings_subtitle_full">%1$s · %2$d direcciones%3$s · v%4$s</string>
+    <string name="settings_subtitle_remote_tag"> · remota</string>
+    <string name="settings_subtitle_hidden_tag"> (%1$d ocultas)</string>
+    <string name="settings_check_mirrors_button">Comprobar direcciones</string>
+    <string name="settings_sync_mirrors_button">Actualizar desde GitHub</string>
+    <string name="settings_restore_mirrors_button">Restaurar lista</string>
+    <string name="settings_mirrors_checking">Comprobando %1$d direcciones…</string>
+    <string name="settings_mirrors_check_done">Comprobadas %1$d: %2$d activas, %3$d ocultadas, %4$d nuevas</string>
+    <string name="settings_mirrors_check_warp_warning">WARP apagado: %1$d activas, %2$d sin respuesta (no ocultadas para proteger tu lista)</string>
+    <string name="settings_mirrors_syncing">Actualizando direcciones desde GitHub…</string>
+    <string name="settings_mirrors_sync_updated">Lista actualizada desde GitHub (%1$d direcciones)</string>
+    <string name="settings_mirrors_sync_unchanged">La lista ya estaba al día (%1$d direcciones)</string>
+    <string name="settings_mirrors_sync_failed">No se pudo actualizar desde GitHub. Se mantiene la lista actual.</string>
+    <string name="settings_mirrors_restored">Lista de serie restaurada (%1$d direcciones)</string>
+    <string name="settings_mirrors_active_changed_hint">La dirección anterior falló. Cambiando a %1$s</string>
 </resources>

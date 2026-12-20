@@ -14,9 +14,9 @@
 6. **Direcciones alternativas**: lista predefinida de espejos y menú de ajustes en la TV para añadir, editar o seleccionar direcciones, con aviso y cambio rápido si la dirección activa falla.
 
 ### Direcciones predefinidas
-- **Principal:** `https://tarjetaroja.pics/`
-- **Alternativa 1:** `https://tarjetaroja.loan/`
-- **Alternativa 2:** `https://futbolvivo.tv/`
+- **Principal:** `https://futbolvivo.tv/`
+- **Alternativa 1:** `https://tarjetaroja.pics/`
+- **Alternativa 2:** `https://tarjetaroja.loan/`
 - **Alternativa 3:** `https://futbolalvivo.com/`
 - **Alternativa 4:** `https://futbollibregd.net/`
 - **Alternativa 5:** `https://futbollibre.ws/`

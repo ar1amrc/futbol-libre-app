@@ -33,9 +33,9 @@
 | `014-redirecciones-espejos-dinamicos` | Seguimiento seguro de redirecciones iniciales de espejos dinámicos con autorización temporal de sesión y modal TV tras 3 s para agregar, bloquear o cerrar | `003-bloqueo-anuncios`, `006-direcciones-alternativas`, `010-lista-bloqueo-actualizable` | `Completado` |
 | `015-fixes-reproductor-antipopups-y-enlaces-externos` | Fixes de vídeo en modales/fullscreen Fire TV, watchdog de arranque 10 s, unión embebida+remota de blocklist, anti-popups reforzado, modal en doble intento y 25 espejos verificados con `tarjetaroja.pics` como Principal | `003-bloqueo-anuncios`, `005-pantalla-completa-video`, `006-direcciones-alternativas`, `010-lista-bloqueo-actualizable`, `014-redirecciones-espejos-dinamicos` | `Completado` |
 | `016-fix-auto-actualizacion-sin-rate-limit` | Auto-actualización resiliente sin rate-limit de API GitHub mediante redirección web `/releases/latest` y cola diferida en el visor | `009-auto-actualizacion-github` | `Completado` |
+| `017-espejos-remotos-y-comprobacion-automatica` | Catálogo `assets/mirrors.txt` con `futbolvivo.tv` como Principal, sincronización remota desde GitHub (24 h / manual), comprobación automática en la app con protección WARP y workflow diario `update-mirrors.yml` | `003-bloqueo-anuncios`, `006-direcciones-alternativas`, `010-lista-bloqueo-actualizable`, `012-tunel-warp-wireguard`, `014-redirecciones-espejos-dinamicos`, `016-fix-auto-actualizacion-sin-rate-limit` | `Completado` |
 | — | Marcadores o canales favoritos de acceso rápido desde el menú rápido `☰` | Fase 1 | `Propuesta` |
 | — | Ajuste de velocidad, tamaño y color del puntero virtual en el menú de ajustes | `004-cursor-mando` | `Propuesta` |
-| — | Comprobación automática de disponibilidad de URLs al arrancar con salto inteligente a alternativa funcional | `006-direcciones-alternativas` | `Propuesta` |
 | — | Visor de diagnóstico en TV (dominios bloqueados recientemente y estado de red/WebView sin conectar PC) | `003-bloqueo-anuncios` | `Propuesta` |
 | — | Reasignación personalizable de atajos del mando a distancia (`⏩`, `⏪`, etc.) | `002-visor-web-tv` | `Propuesta` |
 
